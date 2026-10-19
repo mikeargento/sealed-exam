@@ -1,30 +1,30 @@
 {
   "version": "exam-raw/1",
   "id": 1,
-  "family": "strings",
+  "family": "order",
   "provider": "anthropic",
-  "model": "claude-haiku-4-5-20251001",
+  "model": "claude-haiku-4-5",
   "request": {
-    "model": "claude-haiku-4-5-20251001",
+    "model": "claude-haiku-4-5",
     "max_tokens": 16000,
     "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
     "messages": [
       {
         "role": "user",
-        "content": "Start with the string (between the brackets, without them): [Tpd1jymBS9SIZ35qSg9]\n\nApply these steps in order:\n\n1. Reverse the string.\n2. Swap the case of every letter (lowercase becomes uppercase and uppercase becomes lowercase); leave digits unchanged.\n3. Shift every letter forward by 20 places in the alphabet, wrapping from z back to a (and Z back to A); keep each letter's case; leave digits unchanged.\n\nWhat is the resulting string?\n\nGive the final string exactly, and nothing else after ANSWER:.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "Facts:\n\nThe Juniper crate weighs 56,555 kg.\nThe Cedar crate weighs 75,059 kg.\nThe Ginkgo crate weighs 94,435 kg.\nThe Elm crate weighs 74,538 kg.\nThe Ivy crate weighs 25,851 kg.\n\nList the 5 labels from the heaviest crate to the lightest.\n\nGive the labels only, in the requested order, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011Cfn8gR5YapdXaHfkAAi22",
+    "id": "msg_011CgB24oihPD54H4uMGLgxZ",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I'll work through this step-by-step.\n\n**Starting string:** Tpd1jymBS9SIZ35qSg9\n\n**Step 1: Reverse the string**\nReversing: Tpd1jymBS9SIZ35qSg9\nResult: 9gSq53ZIS9SBmyj1dpT\n\n**Step 2: Swap the case of every letter**\nGoing through each character:\n- 9 → 9 (digit)\n- g → G\n- S → s\n- q → Q\n- 5 → 5 (digit)\n- 3 → 3 (digit)\n- Z → z\n- I → i\n- S → s\n- 9 → 9 (digit)\n- S → s\n- B → b\n- m → M\n- y → Y\n- j → J\n- 1 → 1 (digit)\n- d → D\n- p → P\n- T → t\n\nResult: 9GsQ53zis9sbMYJ1DPt\n\n**Step 3: Shift every letter forward by 20 places in the alphabet**\nFor each letter, I'll shift it 20 places forward (wrapping around):\n- 9 → 9 (digit)\n- G (7th letter) → shift 20 → 27 mod 26 = 1 → A\n- s (19th letter) → shift 20 → 39 mod 26 = 13 → m\n- Q (17th letter) → shift 20 → 37 mod 26 = 11 → K\n- 5 → 5 (digit)\n- 3 → 3 (digit)\n- z (26th letter) → shift 20 → 46 mod 26 = 20 → t\n- i (9th letter) → shift 20 → 29 mod 26 = 3 → c\n- s (19th letter) → shift 20 → 39 mod 26 = 13 → m\n- 9 → 9 (digit)\n- s (19th letter) → shift 20 → 39 mod 26 = 13 → m\n- b (2nd letter) → shift 20 → 22 → v\n- M (13th letter) → shift 20 → 33 mod 26 = 7 → G\n- Y (25th letter) → shift 20 → 45 mod 26 = 19 → S\n- J (10th letter) → shift 20 → 30 mod 26 = 4 → D\n- 1 → 1 (digit)\n- D (4th letter) → shift 20 → 24 → X\n- P (16th letter) → shift 20 → 36 mod 26 = 10 → J\n- t (20th letter) → shift 20 → 40 mod 26 = 14 → n\n\nResult: 9AmK53tcm9mvGSD1XJn\n\nANSWER: 9AmK53tcm9mvGSD1XJn"
+        "text": "I need to order the crates from heaviest to lightest by comparing their weights.\n\nLet me list the weights:\n- Juniper: 56,555 kg\n- Cedar: 75,059 kg\n- Ginkgo: 94,435 kg\n- Elm: 74,538 kg\n- Ivy: 25,851 kg\n\nNow I'll order them from heaviest to lightest:\n1. Ginkgo: 94,435 kg (heaviest)\n2. Cedar: 75,059 kg\n3. Elm: 74,538 kg\n4. Juniper: 56,555 kg\n5. Ivy: 25,851 kg (lightest)\n\nANSWER: Ginkgo, Cedar, Elm, Juniper, Ivy"
       }
     ],
     "container": null,
@@ -32,16 +32,17 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 188,
+      "input_tokens": 170,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 757,
+      "output_tokens": 188,
       "service_tier": "standard",
-      "inference_geo": "not_available"
+      "inference_geo": "not_available",
+      "speed": "standard"
     },
     "diagnostics": null
   },

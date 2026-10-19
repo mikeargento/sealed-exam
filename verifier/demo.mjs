@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One table: every folder under demo/ and every fixture, verified offline
+ * One table: every folder under demo/ and every two-BitGraph fixture, verified offline
  * from its files, with the network nailed shut. Every value printed was
  * recomputed by this run; nothing is read from a verdict file.
  *
@@ -73,8 +73,11 @@ async function rows(dir, label) {
 }
 
 const all = [...(await rows(DEMO, "demo")), ...(await rows(FIXTURES, "fixture"))];
+/* Two BitGraphs per folder, A (the bank; its nonce made the paper) and B (the answers). A two-BitGraph folder
+   has no floor block, so the table shows each BitGraph's bound counts and its Base ceiling. */
+for (const r of all) { r.a = r.paper; r.b = r.answers; }
 /* Columns wide enough for the longest value they hold, so nothing runs into the next column. */
-const COLS = [["name", "folder"], ["verdict", "verdict"], ["score", "score"], ["paper", "paper"], ["pfloor", "floor"], ["pceil", "ceiling"], ["answers", "answers"], ["afloor", "floor"], ["aceil", "ceiling"]];
+const COLS = [["name", "folder"], ["verdict", "verdict"], ["score", "score"], ["a", "A"], ["b", "B"], ["aceil", "B's ceiling"]];
 const W = Object.fromEntries(COLS.map(([k, h]) => [k, Math.max(h.length, ...all.map((r) => String(r[k]).length)) + 2]));
 const line = (r) => `  ${COLS.map(([k]) => pad(r[k], W[k])).join("")}`;
 console.log("");
@@ -82,14 +85,15 @@ console.log(line(Object.fromEntries(COLS)));
 console.log(`  ${"-".repeat(Object.values(W).reduce((a, b) => a + b, 0))}`);
 let section = "";
 for (const r of all) {
-  if (r.label !== section) { section = r.label; console.log(`  ${section === "demo" ? "demo/ (real runs, 7 October 2026)" : "fixtures (from @mikeargento/exam-cli)"}`); }
+  if (r.label !== section) { section = r.label; console.log(`  ${section === "demo" ? "demo/ (a real sitting, 19 October 2026)" : "fixtures (from @mikeargento/exam-cli, made from that sitting)"}`); }
   console.log(line(r));
   if (r.expected && !r.verdict.startsWith(r.expected.split(" ")[0])) { console.log(`    !! expected ${r.expected}`); process.exitCode = 1; }
   if (r.reason) console.log(`    ${r.reason}`);
 }
 console.log("");
 console.log("  Every value above was recomputed from the files, with fetch and sockets disabled in this process.");
-console.log("  paper and answers: each BitGraph, by number. floor: not before this Base block (the time in its header).");
-console.log("  ceiling: existed by this Base block (the time in its header). All times UTC.");
+console.log("  A: the BitGraph that bound the sitting's request (naming the bank); its nonce made the paper. B: the one that bound the answers.");
+console.log("  B's ceiling: the answers existed by this Base block (the time in its header). All times UTC.");
+console.log("  The fused sittings and fixtures of September and October 2026 are in archive/; exam verify reads them as before.");
 console.log("  -: not in the folder, or in the folder and failing its check; exam verify on the folder lists which.");
 console.log("");

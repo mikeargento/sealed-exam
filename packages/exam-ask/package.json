@@ -1,7 +1,7 @@
 {
   "name": "@mikeargento/exam-ask",
-  "version": "0.2.0",
-  "description": "Asks a model the sealed exam's questions through its own API and writes the answer sheet.",
+  "version": "0.3.0",
+  "description": "Asks a model the sealed exam's questions through its own API, writes the answer sheet and binds it.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
@@ -26,9 +26,9 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@mikeargento/bitgraph-verify": "^1.17.0",
-    "@mikeargento/exam-bank": "^0.2.0",
-    "@mikeargento/exam-core": "^0.2.0",
+    "@mikeargento/bitgraph-verify": "^1.23.0",
+    "@mikeargento/exam-bank": "^0.3.0",
+    "@mikeargento/exam-core": "^0.3.0",
     "@noble/hashes": "^1.4.0"
   },
   "devDependencies": {

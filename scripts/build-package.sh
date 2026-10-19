@@ -51,7 +51,7 @@ cp "$root/verifier/exam.mjs" "$root/verifier/demo.mjs" "$pkg/verifier/"
   && rm -rf node_modules/.package-lock.json package-lock.json )
 [ ! -d "$pkg/verifier/node_modules/@anthropic-ai" ] || { echo "FAIL the provider SDK is in the verifier tree"; exit 1; }
 
-say "the sittings, and the September ones in archive/"
+say "the sitting, and the earlier ones in archive/"
 rm -rf "$pkg/demo"; mkdir -p "$pkg/demo"
 cp -R "$root/demo/." "$pkg/demo/"
 rm -rf "$pkg/archive"; cp -R "$root/archive" "$pkg/archive"

@@ -1,7 +1,7 @@
 {
   "name": "@mikeargento/exam-cli",
-  "version": "0.2.0",
-  "description": "exam: open a position, derive and seal a paper, ask a model, seal the answers, grade, export, verify.",
+  "version": "0.3.0",
+  "description": "exam: bind the bank, derive the paper from its nonce, ask a model, bind the answers, grade, export, verify.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
@@ -25,11 +25,11 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@mikeargento/bitgraph-verify": "^1.17.0",
-    "@mikeargento/exam-ask": "^0.2.0",
-    "@mikeargento/exam-bank": "^0.2.0",
-    "@mikeargento/exam-core": "^0.2.0",
-    "@mikeargento/exam-verify": "^0.2.0"
+    "@mikeargento/bitgraph-verify": "^1.23.0",
+    "@mikeargento/exam-ask": "^0.3.0",
+    "@mikeargento/exam-bank": "^0.3.0",
+    "@mikeargento/exam-core": "^0.3.0",
+    "@mikeargento/exam-verify": "^0.3.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

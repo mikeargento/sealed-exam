@@ -1,30 +1,30 @@
 {
   "version": "exam-raw/1",
   "id": 13,
-  "family": "strings",
+  "family": "arith",
   "provider": "anthropic",
-  "model": "claude-haiku-4-5-20251001",
+  "model": "claude-haiku-4-5",
   "request": {
-    "model": "claude-haiku-4-5-20251001",
+    "model": "claude-haiku-4-5",
     "max_tokens": 16000,
     "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
     "messages": [
       {
         "role": "user",
-        "content": "Start with the string (between the brackets, without them): [F2kwuO9LJPyN]\n\nApply these steps in order:\n\n1. Rotate the string left by 9: move its first 9 characters to the end, in the same order.\n2. Swap the case of every letter (lowercase becomes uppercase and uppercase becomes lowercase); leave digits unchanged.\n3. Keep only the characters at odd positions (the 1st, 3rd, 5th, …, counting from 1).\n\nWhat is the resulting string?\n\nGive the final string exactly, and nothing else after ANSWER:.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "Compute exactly:\n\n96945973 * 246410299 + 80324659 * 848188129 - 916130\n\nGive the exact integer, with no thousands separators.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011Cfn7Y6wnkkj3AKyH92ABK",
+    "id": "msg_011CgB25Zm68qaoVkcUuo2c1",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I'll work through this step-by-step.\n\n**Starting string:** F2kwuO9LJPyN\n\n**Step 1: Rotate left by 9**\n- Move the first 9 characters to the end\n- First 9 characters: F2kwuO9LJ\n- Remaining characters: PyN\n- Result: PyNF2kwuO9LJ\n\n**Step 2: Swap case of every letter**\n- P → p\n- y → Y\n- N → n\n- F → f\n- 2 → 2 (unchanged)\n- k → K\n- w → W\n- u → U\n- O → o\n- 9 → 9 (unchanged)\n- L → l\n- J → j\n- Result: pYnf2KWUo9lj\n\n**Step 3: Keep only characters at odd positions (1st, 3rd, 5th, ...)**\n- Position 1: p\n- Position 2: Y (skip)\n- Position 3: n\n- Position 4: f (skip)\n- Position 5: 2\n- Position 6: K (skip)\n- Position 7: W\n- Position 8: U (skip)\n- Position 9: o\n- Position 10: 9 (skip)\n- Position 11: l\n- Position 12: j (skip)\n- Result: pn2Wol\n\nANSWER: pn2Wol"
+        "text": "I need to compute: 96945973 * 246410299 + 80324659 * 848188129 - 916130\n\nLet me break this into parts and calculate carefully.\n\n**Part 1: 96945973 * 246410299**\n\nLet me use the standard multiplication approach:\n96945973 * 246410299\n\nI'll break this down:\n96945973 * 246410299\n= 96945973 * (246000000 + 410299)\n= 96945973 * 246000000 + 96945973 * 410299\n\n96945973 * 246000000 = 23,848,509,258,000,000\n\n96945973 * 410299:\n= 96945973 * 400000 + 96945973 * 10299\n= 38,778,389,200,000 + 96945973 * 10299\n\n96945973 * 10299:\n= 96945973 * 10000 + 96945973 * 299\n= 969,459,730,000 + 28,986,825,727\n= 998,446,555,727\n\nSo: 96945973 * 410299 = 38,778,389,200,000 + 998,446,555,727 = 39,776,835,755,727\n\nPart 1 total: 23,848,509,258,000,000 + 39,776,835,755,727 = 23,888,286,093,755,727\n\n**Part 2: 80324659 * 848188129**\n\n80324659 * 848188129\n= 80324659 * (848000000 + 188129)\n= 80324659 * 848000000 + 80324659 * 188129\n\n80324659 * 848000000 = 68,115,230,832,000,000\n\n80324659 * 188129:\n= 80324659 * 188000 + 80324659 * 129\n= 15,101,035,292,000 + 10,361,880,411\n= 15,111,397,172,411\n\nPart 2 total: 68,115,230,832,000,000 + 15,111,397,172,411 = 68,130,342,229,172,411\n\n**Final calculation:**\n23,888,286,093,755,727 + 68,130,342,229,172,411 - 916,130\n\n= 92,018,628,322,928,138 - 916,130\n\n= 92,018,628,321,012,008\n\nANSWER: 92018628321012008"
       }
     ],
     "container": null,
@@ -32,16 +32,17 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 192,
+      "input_tokens": 100,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 347,
+      "output_tokens": 655,
       "service_tier": "standard",
-      "inference_geo": "not_available"
+      "inference_geo": "not_available",
+      "speed": "standard"
     },
     "diagnostics": null
   },

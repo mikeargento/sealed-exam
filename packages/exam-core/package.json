@@ -1,7 +1,7 @@
 {
   "name": "@mikeargento/exam-core",
-  "version": "0.2.0",
-  "description": "The sealed exam's core: HMAC-DRBG, seed, paper derivation, and the two BitGraph positions (paper fused under trailer/1, answers recorded).",
+  "version": "0.3.0",
+  "description": "The sealed exam's core: HMAC-DRBG, seed, paper derivation from BitGraph A's nonce, and the two binds (A: the bank, B: the answers).",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
@@ -27,9 +27,8 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@mikeargento/bitgraph": "^1.12.0",
-    "@mikeargento/bitgraph-verify": "^1.17.0",
-    "@mikeargento/exam-bank": "^0.2.0",
+    "@mikeargento/bitgraph-verify": "^1.23.0",
+    "@mikeargento/exam-bank": "^0.3.0",
     "@noble/hashes": "^1.4.0"
   },
   "devDependencies": {

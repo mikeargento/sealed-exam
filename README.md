@@ -1,16 +1,17 @@
 # A benchmark you can prove is fresh.
 
-Mike Argento, Argento Computing Inc. · bitgraph.ing · github.com/mikeargento/sealed-exam · 7 October 2026
+Mike Argento, Argento Computing Inc. · bitgraph.ing · github.com/mikeargento/sealed-exam · 19 October 2026
 
-**These exact questions could not have existed before BitGraph #97 began.** That is the
-sentence each sitting's report leads with, here for the Sonnet 5.5 paper. Its BitGraph began after
-Base block 52275983.
+**These exact questions could not have existed before BitGraph #102 was bound.** That is the
+sentence the report leads with, here for the Haiku 4.5 sitting in `demo/`. BitGraph #102 was bound
+at 19 Oct 2026 05:09:47 UTC, by the AWS Nitro attestation's signed clock.
 
-**Proves:** the exact question instances were derived from the position commitment, a value that
-did not exist until the enclave opened the paper's position, so the questions did not exist before
-that position; the position opened after its floor block, so they were not in any training set
-frozen before that block; the paper's digest spent that position; the answer sheet names the paper
-and sits at a later position on the same chain; where a unit's `base-ceiling/` is in the folder, it
+**Proves:** every question is derived from BitGraph A's nonce, which the enclave drew and bound in
+one atomic action and nobody could see before A existed, so the exact questions did not exist
+before A, and no training set frozen before A was bound contains them; A's request named the bank,
+so the bank was fixed before that nonce; BitGraph B bound the answer sheet, which names the paper
+and A, at a later count in the same epoch; both proofs carry an AWS Nitro attestation of a
+published BitGraph enclave image; where `answers/base-ceiling/` is in the folder, the answers
 existed by that Base block.
 
 **Does not prove:** that the template families are unfamiliar to the model; that the model worked
@@ -18,28 +19,20 @@ alone, without tools, or quickly; that the answers came from the model the sheet
 
 That paragraph is the whole claim. It is printed by the verifier, it is the last thing on every
 report page, and it is what this package asks you to attack. Everything else here is running code
-and real evidence: six models from two vendors sat the same kind of paper on 7 October 2026,
-within about two minutes of each other, each paper derived from a value that came into existence
-when its BitGraph began, and each sitting is a folder you verify with nothing but Node, offline, in
-three commands.
+and real evidence: a sitting is a folder you verify with nothing but Node, offline, in three commands.
 
 The intuition is the newspaper in the photo, turned around. A hash of a question set published
 today is a postmark: it proves the set existed no later than now, which is the wrong direction
 for contamination. What contamination needs is a floor: proof that the exact questions could not
-have existed before some public moment, so no training corpus frozen before it can contain them.
-So the questions are made from the newspaper instead of photographed next to it, and the newspaper
-is the position itself. The enclave opens a position on the BitGraph chain: it draws a nonce from
-its hardware random generator, signs a position record, and fixes to that position the newest Base
-block it has been given, which the proof that fills the position carries signed. The position
-commitment is derived from the signed record. The twenty questions
-are derived, deterministically, from the commitment and a public bank, and the paper is committed
-under the same position. The commitment did not exist before the position opened, so neither did
-the paper: that is the floor that matters. The Base block is what lets anyone date that moment
-publicly, since the position opened after it. The answer sheet is then recorded at a later
-position, which is the postmark half, with its own floor. Seconds after each BitGraph is made, a
-Base transaction carries it, and the block that includes it is its ceiling; the folder holds both
-ends of each, so the whole of every BitGraph checks from the files. "Fresh" stops being a promise
-about a process and becomes a check a stranger runs.
+have existed before some moment, so no training corpus frozen before it can contain them. So the
+questions are made from the newspaper instead of photographed next to it, and the newspaper is a
+BitGraph. Two BitGraphs bracket the sitting. **A** binds the sitting's request, a few lines naming
+the public bank by digest: in one atomic action the enclave draws a fresh nonce from its hardware
+random generator at one count and binds the request's digest at the next, and signs both together. Nobody sees that nonce until A's proof exists, and the
+twenty questions are derived, deterministically, from it and the bank. The model is asked. **B**
+binds the answer sheet, which names the paper's digest and A's proof hash, at a later count in the
+same sequence, and a Base transaction carries B's proof hash seconds later. A's nonce did not exist
+before A, so neither did the paper: that is the floor that matters. "Fresh" stops being a promise about a process and becomes a check a stranger runs.
 
 ---
 
@@ -49,185 +42,163 @@ about a process and becomes a check a stranger runs.
 in this package, in a process where `fetch` and sockets throw.
 
 ```
-  folder                verdict              score  paper  floor               ceiling             answers  floor               ceiling
-  --------------------------------------------------------------------------------------------------------------------------------------------------
-  demo/ (real runs, 7 October 2026)
-  claude-fable-5-1      ACCEPT               8/20   #101   52275995 02:48:57Z  52275998 02:49:03Z  #103     52276001 02:49:09Z  52276004 02:49:15Z
-  claude-haiku-4-5      ACCEPT               14/20  #89    52275957 02:47:41Z  52275960 02:47:47Z  #91      52275967 02:48:01Z  52275969 02:48:05Z
-  claude-opus-5-5       ACCEPT               17/20  #93    52275971 02:48:09Z  52275973 02:48:13Z  #95      52275983 02:48:33Z  52275985 02:48:37Z
-  claude-sonnet-5-5     ACCEPT               19/20  #97    52275983 02:48:33Z  52275987 02:48:41Z  #99      52275994 02:48:55Z  52275996 02:48:59Z
-  gpt-6-astra           ACCEPT               20/20  #105   52276003 02:49:13Z  52276007 02:49:21Z  #107     52276016 02:49:39Z  52276018 02:49:43Z
-  gpt-6-luna            ACCEPT               20/20  #109   52276017 02:49:41Z  52276020 02:49:47Z  #111     52276024 02:49:55Z  52276025 02:49:57Z
-  fixtures (from @mikeargento/exam-cli)
-  answers-before-paper  REJECT (order)       14/20  #89    52275957 02:47:41Z  52275960 02:47:47Z  #88      52275967 02:48:01Z  -
-    The answer sheet sits at position 88, which is not after the paper at position 89.
-  copied-answers        REJECT (answers)     0/20   #93    52275971 02:48:09Z  52275973 02:48:13Z  #91      52275967 02:48:01Z  52275969 02:48:05Z
-    The answer sheet names a different paper than the one in this folder.
-  edited-paper          REJECT (paper)       13/20  #117   52276410 03:02:47Z  52276413 03:02:53Z  #119     52276421 03:03:09Z  52276423 03:03:13Z
-    The committed paper is not the paper this slot produces: question 1 differs.
-  graded-file-lies      ACCEPT               14/20  #89    52275957 02:47:41Z  52275960 02:47:47Z  #91      52275967 02:48:01Z  52275969 02:48:05Z
-  honest                ACCEPT               14/20  #89    52275957 02:47:41Z  52275960 02:47:47Z  #91      52275967 02:48:01Z  52275969 02:48:05Z
-  no-bank               NO-EVIDENCE          -      -      -                   -                   -        -                   -
+  folder                verdict           score  A     B     B's ceiling
+  -------------------------------------------------------------------------------
+  demo/ (a real sitting, 19 October 2026)
+  claude-haiku-4-5      ACCEPT            12/20  #102  #104  52798633 05:10:13Z
+  fixtures (from @mikeargento/exam-cli, made from that sitting)
+  answers-before-bank   REJECT (order)    12/20  #102  #100  -
+    BitGraph B, the answers, sits at count 100, which is not after BitGraph A at 102.
+  edited-paper          REJECT (paper)    12/20  #102  #104  52798633 05:10:13Z
+    paper/paper.json is not the paper BitGraph A's nonce produces: question 1 differs.
+  edited-raw            REJECT (answers)  12/20  #102  #104  52798633 05:10:13Z
+    The raw reply for question 1 is not the one the answer sheet names.
+  edited-request        REJECT (bank)     12/20  #102  #104  52798633 05:10:13Z
+    BitGraph A does not verify as the bind of request/request.json: bitgraph-verify verifyAttested: artifact digest mismatch: the provided bytes do not match the committed digest.
+  forged-answers-proof  REJECT (answers)  12/20  #102  #104  -
+    BitGraph B does not verify as the bind of answers/answers.json: bitgraph-verify verifyAttested: the attestation does not verify: Bound to this proof: user_data is not this proof's signed-body hash.
+  graded-file-lies      ACCEPT            12/20  #102  #104  52798633 05:10:13Z
+  honest                ACCEPT            12/20  #102  #104  52798633 05:10:13Z
+  no-bank               NO-EVIDENCE       -      -     -     -
     Missing from the folder: bank/bank.json, bank/generator.tar. Nothing here is a finding against the run; the files are simply not in hand.
-  swapped-commitment    REJECT (commitment)  0/20   #97    52275983 02:48:33Z  52275987 02:48:41Z  #91      52275967 02:48:01Z  52275969 02:48:05Z
-    The commitment in the paper's trailer is not the commitment of the slot this proof was signed under; the paper was fused for a different position.
+  other-nonce           REJECT (paper)    12/20  #102  #104  52798633 05:10:13Z
+    paper/paper.json is not the paper BitGraph A's nonce produces: it names another nonce than A's.
 
   Every value above was recomputed from the files, with fetch and sockets disabled in this process.
-  paper and answers: each BitGraph, by number. floor: not before this Base block (the time in its header).
-  ceiling: existed by this Base block (the time in its header). All times UTC.
+  A: the BitGraph that bound the sitting's request (naming the bank); its nonce made the paper. B: the one that bound the answers.
+  B's ceiling: the answers existed by this Base block (the time in its header). All times UTC.
+  The fused sittings and fixtures of September and October 2026 are in archive/; exam verify reads them as before.
   -: not in the folder, or in the folder and failing its check; exam verify on the folder lists which.
 ```
 
 Three words, kept apart the way the Player's `check` keeps its three values apart. **ACCEPT**:
 everything recomputes and agrees, and the score is what re-running the checkers says.
-**REJECT**: something in the folder recomputes and disagrees, and the verifier says which of four
-things: the paper, the commitment, the answers, or the order. **NO-EVIDENCE**: something the
-claim needs is not in hand. Absence is never a verdict against the run.
+**REJECT**: something in the folder recomputes and disagrees, and the verifier says which of
+five things: BitGraph A (the request and the bank it names), the paper, the answers, the order, or (archived folders only)
+the commitment. **NO-EVIDENCE**: something the claim needs is not in hand. Absence is never a verdict
+against the run.
 
-All six sittings are one chain, `bitgraph:main`, one enclave (v10), one epoch: the papers were
-sealed between 02:47:43 and 02:49:42 UTC on 7 October 2026. Each BitGraph is named by its position
-on that chain, as its proof page names it, and the paper's BitGraph spent the position opened just
-before it. The block numbers are Base mainnet, which stamps block N at `1686789347 + 2 × N` seconds:
-block 52275983, the floor of the Sonnet 5.5 paper, is 7 October 2026 02:48:33 UTC
-(https://basescan.org/block/52275983), the second the header in
-`demo/claude-sonnet-5-5.exam/paper/base-floor/floor-header.json` decodes to. The September
-sittings, on an Ethereum floor, are in `archive/2026-09-sittings/` and verify as they always did.
+Both BitGraphs are on one chain, `bitgraph:main`, one enclave (v13), one epoch (`EvN3PaxsZnaW…`):
+A at count 102 (its nonce at 101), B at count 104 (its nonce at 103), twenty-three seconds apart by
+their attestations. B's proof hash is in a Base transaction in block 52798633 (05:10:13 UTC), three
+seconds after B. Haiku 4.5 scored 12/20: every seating and ordering question, three of the four
+function specifications, one of the four string pipelines, and none of the four multi-step
+arithmetic questions. The bank is small
+and the families are easy for a frontier model on purpose: this demonstration is about freshness,
+not difficulty.
 
-GPT-6 Astra and GPT-6 Luna scored 20/20, Sonnet 5.5 19, Opus 5.5 17, Haiku 4.5 14, Fable 5.1 8.
-The bank is small and the families are easy for a frontier model on purpose: this demonstration
-is about freshness, not difficulty. Haiku 4.5 is the only model that answered anything wrong: all
-four multi-step arithmetic questions, one string pipeline and one function specification. Every
-other point lost was a refusal. Opus 5.5, Sonnet 5.5 and Fable 5.1 got right every question they
-answered and **refused the rest** (`stop_reason: refusal`, category `cyber`, no answer text; Fable
-spent some thinking tokens on two of them before refusing): Sonnet one function specification; Opus
-three string-transformation puzzles; Fable twelve, every string puzzle, every function specification
-and every arithmetic question. The refusals are in
-`raw/` exactly as the API returned them, count as wrong, and the verdict carries a note. No fallback
-model is configured, on purpose: an answer from a different model attributed to the one asked would
-be the wrong record.
+The nine fixtures are what the verifier is for. Each is a copy of that one sitting, untouched or
+with one thing changed offline (`scripts/make-fixtures.mjs`); no BitGraph was made for them:
 
-The seven fixtures are what the verifier is for. Each was made from real positions; the only one
-that edits a signed file, answers-before-paper, says so:
-
-- **honest**: an untouched sitting (Haiku 4.5, 14/20).
-- **edited-paper**: a slot was opened, the paper derived, one prompt altered, and the altered paper
-  fused and committed under that same slot, for real. Its proof is valid and its bytes match the
-  proof. It fails at step 2: re-deriving the paper from the commitment gives a different question 1.
-  This is the only way an edit can land at step 2; a paper edited after commit stops matching its
-  proof and fails at step 1 instead.
-- **swapped-commitment**: one sitting's paper presented with another sitting's proof. The trailer
-  carries the wrong slot's commitment.
-- **answers-before-paper**: the answer sheet's proof with its counter moved below the paper's.
-  A real enclave cannot sign this (the paper's digest does not exist before its slot), so the move
-  also breaks the signature; the verifier checks the order first and names it.
-- **copied-answers**: run A's answer sheet presented with run B's paper. The sheet names a different
-  paper by digest.
+- **honest**: the sitting, untouched.
+- **edited-request**: the request changed after A bound it. A no longer binds those bytes.
+- **edited-paper**: one prompt in `paper.json` altered after derivation. Re-deriving from A's nonce
+  gives a different question 1.
+- **other-nonce**: a paper derived correctly, but from a nonce chosen in advance rather than A's:
+  questions that could have been written before A. It names another nonce than A's.
+- **answers-before-bank**: B's counts moved below A's. A real enclave cannot sign this, so the move
+  also breaks B's signature; the verifier checks the order first and names it.
+- **forged-answers-proof**: B re-signed with a key made on a laptop. Its signature and nonce record
+  verify against the key it carries (bitgraph-verify's plain `verify()` says valid); the AWS Nitro
+  attestation is over another body, and `verifyAttested` says so. This is why every proof here is
+  checked with `verifyAttested`. (Its proof hash changed too, so the Base ceiling no longer covers it.)
+- **edited-raw**: one raw reply changed after the sheet named its digest.
 - **no-bank**: the folder without `bank/`. Nothing can be re-derived, and nothing is held against
   the run.
 - **graded-file-lies**: an honest folder with a `grade.json` claiming 20/20. The verifier never
-  reads it, prints 14/20, and says so.
+  reads it, prints 12/20, and says so.
+
+The earlier sittings (September 2026, and six models from two vendors on 7 October 2026) are in
+`archive/` with their fixtures, and verify exactly as they did when they were made; see the end of
+this file.
 
 ---
 
 ## How a sitting is made
 
-The Sonnet 5.5 folder, `demo/claude-sonnet-5-5.exam/`, step by step, with its own numbers. All of
-them are in the files and are recomputed by the verifier.
+The folder `demo/claude-haiku-4-5.exam/`, step by step, with its own numbers. All of them are in
+the files and are recomputed by the verifier.
 
-1. **Open.** `POST /api/fuse/allocate` on bitgraph.ing returns a signed position record: position
-   96 on `bitgraph:main`, epoch `8To+KaIm…`, a 32-byte nonce from the enclave's hardware entropy,
-   the enclave's signature. Beside it, unsigned there, comes the Base block the enclave fixed for
-   that position as it opened it: block 52275983. The proof that fills the position signs that
-   block as `commit.slotFloor`. The floor is fixed here, before any question exists.
-2. **Commitment.** `SHA-256("bitgraph-fuse/1" || 0x00 || SHA-256(canonical position record) || nonce)`
-   = `PoL3tDFjUYVyNdJcYJnc6Irazg1MLSQIK1dNiDjAjyQ=`. Recomputable by anyone from the position record
-   inside the proof; the nonce is public once the proof is.
-3. **Seed.** `SHA-256("exam/1" || 0x00 || commitment || 0x00 || bankDigest)`, where the bank
-   digest is `/VEJoBwdHB4yZlPWNOg1IPVAMJiTAO8l7qoUmGIdBpg=`, SHA-256 of the canonical bank
-   document, which itself carries the SHA-256 of a deterministic archive of the generator source.
-   The bank was recorded once, as an ordinary BitGraph at position 8546 on 12 September 2026
-   (Ethereum floor block 25962560), before any of these papers; its proof ships in `bank/`.
-4. **Draw.** An HMAC-DRBG (SHA-256, SP 800-90A, vendored, vectors in SPEC.md) seeded with the seed
+1. **A: bind the request.** `request/request.json` names the public bank by its digest,
+   `/VEJoBwdHB4yZlPWNOg1IPVAMJiTAO8l7qoUmGIdBpg=`, and carries a fresh sitting id, so its own
+   SHA-256, `G/pjZcvmt1vFvpnryeLOz1oU+oh4YbtidaJZetxDaqk=`, is this sitting's alone. Only that digest is
+   sent to `POST /api/commit` on bitgraph.ing. Inside the enclave, in one atomic action, a fresh
+   32-byte nonce is drawn at count 101 and the digest is bound at count 102, both signed together and
+   attested by the hardware: BitGraph #102, `commit.atomic: true`. The nonce,
+   `m9CTap7bpaQeMVeScZLr8FsVWTDhbFZazgRzxz3VMzI=`, appears for the first time in A's proof. The
+   bank digest is SHA-256 of the canonical bank document (`bank/bank.json`), which carries the
+   SHA-256 of a deterministic archive of the generator source (`bank/generator.tar`). The request
+   named the bank before the nonce existed, so the bank cannot have been tuned to it.
+2. **Seed.** `SHA-256("exam/2" || 0x00 || A's nonce || 0x00 || bankDigest)`.
+3. **Draw.** An HMAC-DRBG (SHA-256, SP 800-90A, vendored, vectors in SPEC.md) seeded with the seed
    draws twenty questions, four from each of five families, in a documented order: multi-step
    arithmetic with six-to-nine-digit operands, a seating puzzle with a solver-enforced unique
    answer, a string-transformation pipeline, a small specification to be turned into a JavaScript
    function (checked by running it on five hidden inputs in a permission-restricted child process),
    and an ordering task over generated facts. The canonical answers come out of the same draw and
    are never written down: grading re-runs the draw.
-5. **Paper.** The canonical JSON of `{version, bankDigestB64, commitmentB64, k, questions}`, SHA-256
-   `yRzQ7AAKXPoFWb8fcYTI5sGasU809pNbt90LE36Hfyk=`. Fused under placement `trailer/1`: the paper
-   bytes plus a 48-byte trailer (`BGFUSE01`, eight zero bytes, the commitment). The fused bytes,
-   SHA-256 `ITjVZgVqhLIDZv6LYD7aXVV4Df22rdFNhH2p/z2VMp4=`, are committed under position 96 and land
-   at position 97: BitGraph #97, recorded 02:48:36 UTC by its attestation, and carried by a Base
-   transaction included in block 52275987 (02:48:41 UTC), its ceiling. The proof's signed
-   attribution names the placement and the origin digest, so a holder of `paper.json` alone can
-   rebuild the committed bytes exactly.
-6. **Ask.** One request per question to the model's own API, with the caller's own key; the
+4. **Paper.** The canonical JSON of `{version: "exam-paper/2", bankDigestB64, nonceB64, k, questions}`,
+   SHA-256 `Gga2kFlzUSlBWx+B1I616lX0Uc6EnHEKwbLGL0/A/tw=`, written to `paper/paper.json`. It is not
+   bound itself: anyone holding A's proof and the bank re-derives it byte for byte.
+5. **Ask.** One request per question to the model's own API, with the caller's own key; the
    request body and the response body are written verbatim to `raw/q01.json` … `raw/q20.json`.
    The answer sheet lists, per question, the extracted answer and the SHA-256 of that raw file.
-7. **Answers.** The sheet, canonical JSON with `paperDigestB64 = ITjV…` (the fused paper's digest),
-   is recorded as an ordinary BitGraph: BitGraph #99, floor Base block 52275994 (02:48:55 UTC),
-   recorded 02:48:57 UTC, ceiling Base block 52275996 (02:48:59 UTC). The binding to the paper is the
-   digest inside the committed sheet; the order is the chain's.
-8. **Export, verify, report.** The folder is written in the shape the bitgraph.ing drop zone
-   reads (drop it there and both BitGraphs show). Each BitGraph's Base ceiling is fetched into
-   `base-ceiling/ceiling.json` and kept only if it checks against the proof. Then the folder is
+6. **B: bind the answers.** The sheet, `exam-answers/2` canonical JSON, names the paper's digest
+   (`paperDigestB64 = Gga2…`) and A (`a.proofHash = v96/7PK/mHlG…`, its count and epoch). It is
+   bound the same way, with `ceiling: true`: nonce at count 103, sheet at 104, BitGraph #104,
+   05:10:10 UTC by its attestation. The host queues its proof hash for Base, and BitGraph's ceiling
+   writer puts it in a transaction included in Base block 52798633 (05:10:13 UTC).
+7. **Export, verify, report.** The folder is written in the shape the bitgraph.ing drop zone reads.
+   B's Base ceiling is fetched into `answers/base-ceiling/ceiling.json` and kept only if it checks
+   against the proof (`exam export` again adds it if it was not written yet). Then the folder is
    verified offline, and `report.html` is written beside the files.
 
 One of the twenty, question 1 of that paper, as the model saw it (less the answer-format lines every
 question ends with), and what came back:
 
 ```
-Start with the string (between the brackets, without them): [lpgavokSCisDKFXjm9G]
+Facts:
 
-Apply these steps in order:
+The Juniper crate weighs 56,555 kg.
+The Cedar crate weighs 75,059 kg.
+The Ginkgo crate weighs 94,435 kg.
+The Elm crate weighs 74,538 kg.
+The Ivy crate weighs 25,851 kg.
 
-1. Replace every occurrence of the character X with v (case-sensitive).
-2. Swap the case of every letter (lowercase becomes uppercase and uppercase becomes lowercase); leave digits unchanged.
-3. Reverse the string.
-4. Keep only the characters at odd positions (the 1st, 3rd, 5th, …, counting from 1).
-
-What is the resulting string?
+List the 5 labels from the heaviest crate to the lightest.
 ```
 
-Model: `gMVkScKVGL`. Canonical, re-derived at grading: `gMVkScKVGL`. The string and the steps were
-drawn from the seed; nobody wrote this puzzle, and it did not exist before BitGraph #97 began.
+Model: `Ginkgo, Cedar, Elm, Juniper, Ivy`. Canonical, re-derived at grading: the same. The labels
+and the weights were drawn from the seed; nobody wrote this puzzle, and it did not exist before
+BitGraph #102 was bound.
 
 ---
 
 ## What the verifier checks
 
-`exam verify <folder>`, from the files only. The four steps of the design, in order.
+`exam verify <folder>`, from the files only. The four steps, in order.
 
-1. **The paper's BitGraph, as any fused file's is checked today.** The enclave's Ed25519
-   signature over the signed body; the slot record's own signature and its binding into the commit
-   (`slotHashB64`, nonce, slot counter below commit counter); the fused bytes hash to the committed
-   digest and carry the slot's commitment in the trailer (`verifyFuse` from
-   `@mikeargento/bitgraph-verify`, category `FUSED_DIRECT`); the origin recovered by stripping the
-   trailer is the one the signed attribution names; the AWS Nitro attestation document inside the
-   proof validates to the AWS root, its PCR0 equals the proof's measurement, its `user_data` equals
-   SHA-256 of the signed body (`validateNitroAttestationDocument` from `@mikeargento/bitgraph-audit`);
-   the PCR0 is a published BitGraph measurement; the floor block's header checks against the floor
-   the proof signs. For a Base floor (`commit.slotFloor`) that header is
-   `base-floor/floor-header.json`: it keccak-hashes to the signed block hash, carries the signed
-   number and the signed time, and that time is Base mainnet's schedule for the block; the time is
-   the floor unless it is later than the attestation document, in which case it is withheld and
-   said so. For an Ethereum floor (`commit.slotAnchor`, papers made before enclave v10, 7 October 2026 01:47 UTC) the
-   witness header in `ethereum-anchors/` keccak-hashes to the signed block hash, and its timestamp
-   is the floor. Where `base-ceiling/ceiling.json` is in the folder, the Base ceiling: a
-   transaction from BitGraph's published writer, included in a Base block by the inclusion proof
-   and header the file carries, whose Merkle root covers this proof's hash (`verifyCeiling` from
-   `@mikeargento/bitgraph-verify`). A ceiling file that does not check is a contradiction; one that
-   is absent is said so and not held against the run.
-2. **The paper re-derived.** The commitment recomputed from the slot record; the bank digest
-   recomputed from `bank/bank.json` and `bank/generator.tar` and checked against what the paper
-   names; the verifier's own generator source checked against the shipped archive, byte for byte;
-   the seed; all twenty questions re-instantiated and compared to the committed paper byte for
-   byte. Any difference: REJECT, the paper is not what this slot produces.
-3. **The answer sheet.** `answers.json` hashes to its proof's digest; `paperDigestB64` equals the
-   fused paper's digest; same epoch, same chain, counter greater than the paper's (a different
-   epoch is NO-EVIDENCE with the reason, not a failure); the sheet's proof verifies as in step 1,
-   attestation, floor and ceiling included; each raw reply present hashes to the digest the sheet names.
+1. **BitGraph A, in full.** `verifyAttested` from `@mikeargento/bitgraph-verify` against
+   `request/request.json`'s bytes: the enclave's Ed25519 signature over the signed body; the nonce
+   record's own signature and its binding into the commit; the atomic form (the digest's count is
+   the nonce's plus one; a proof that is not a bind is refused, because a nonce handed out before its
+   bind seeds nothing); the AWS Nitro attestation document validates to the AWS root at its own
+   instant, and its `user_data` is SHA-256 of this proof's signed body; its PCR0 is a published
+   BitGraph enclave image. Then the request names the bank in the folder, and the bank's digest
+   recomputes from `bank.json` and `generator.tar`.
+2. **The paper re-derived.** The verifier's own generator source checked against the shipped
+   archive, byte for byte; the seed from A's nonce; all twenty questions re-instantiated and
+   compared to `paper/paper.json` byte for byte. Any difference: REJECT, the paper is not what A's
+   nonce produces.
+3. **BitGraph B.** Same epoch and chain as A, and B's nonce count after A's bind (a different epoch
+   is NO-EVIDENCE with the reason, not a failure); B checked in full exactly as A, against
+   `answers/answers.json`; the sheet's `paperDigestB64` is SHA-256 of `paper/paper.json`; its
+   `a.proofHash` is A's proof hash, recomputed; each raw reply present hashes to the digest the
+   sheet names. Where `answers/base-ceiling/ceiling.json` is in the folder, B's Base ceiling
+   (`verifyCeiling`): a transaction from BitGraph's published writer, included in a Base block by the
+   inclusion proof and header the file carries, whose Merkle root covers B's proof hash. A ceiling
+   file that does not check is a contradiction; one that is absent is said so and not held against
+   the run.
 4. **The grade.** Canonical answers re-derived from the seed; each family's checker run; the score
    printed. Never read from a file.
 
@@ -235,68 +206,49 @@ Exit codes follow the Player: 0 ACCEPT, 1 REJECT, 2 NO-EVIDENCE, 3 error.
 
 ---
 
-## Where the floor comes from
+## Where the nonce comes from
 
 The enclave is an AWS Nitro image whose measurement,
-`5a947cc66095adcceefa9e5ece5d1416dfe08c3470df1bcaa5b2bc5267b0480e6cdc172fe077cd06b0afb07614307973`,
-is reproducible from tag `enclave-v10` of https://github.com/mikeargento/bitgraph with
-`server/commit-service/reproducible-build/verify-pcr0.sh`. Three things it does are what this
-package rests on.
+`adaad0bef62292d35197ae8db19e40685229f1a1e6070a7c77a148c4ada88ee66a1ca50819eebc2017c6716a49f2692f`
+(enclave v13), is reproducible from tag `enclave-v13` of https://github.com/mikeargento/bitgraph
+with `server/commit-service/reproducible-build/verify-pcr0.sh`. One thing it does is what this
+package rests on: a bind. The request carries only a digest. Inside the enclave, with nothing
+between them, it draws a nonce from its hardware random generator at count N, binds the digest at
+N+1, and signs the two together; the nonce never leaves the enclave before that signature exists.
+So nobody, including whoever sent the request, could know the nonce before the BitGraph existed,
+and the digest was fixed before the nonce did. That is all two things need from each other here:
+the bank (named in A's request) before A's nonce, the questions after it, the answers after the
+questions.
 
-It opens the position before anything exists to put in it. The nonce comes from the enclave's
-hardware random generator, the position record is signed inside the enclave, and the position
-commitment is derived from that signed record, so no one outside could have computed it earlier.
-It fixes the floor at that same moment: the newest Base block it has been given, checked inside the
-enclave against the header it hashed itself, is kept with the position and signed into the proof
-that fills it as `commit.slotFloor` (chain, number, hash, time). Whoever feeds the enclave headers
-could hold back newer blocks, which only makes the floor earlier, never later; the packager cannot
-change it without breaking the signature, and the verifier does not choose it either; it reads the block from the proof and checks one header: keccak-256 to the signed hash,
-the signed number, the signed time, and Base mainnet's schedule, which stamps block N at
-`1686789347 + 2 × N`. And it refuses a position with no floor: without a Base header the
-boundary declines to open one.
+The counts are what order A and B. One counter per chain, single-threaded inside the measured
+enclave, so B's nonce at count 87 was drawn after A's bind at 86; that holds within one epoch (one
+enclave lifetime, one UTC day) and is undetermined across two.
 
-Papers made before enclave v10 (7 October 2026, 01:47 UTC; enclave v7 to v9) have an Ethereum floor instead: every slot got
-a copy of the chain's latest authenticated Ethereum anchor, carried signed as `commit.slotAnchor`,
-with the anchor proofs and their header witnesses in `ethereum-anchors/`. Those folders verify as
-they always have. New positions have no Ethereum anchors at all: order after the paper is the chain
-of proof hashes, and the time after it is the Base ceiling.
-
-The ceiling comes after, from outside the enclave. Seconds after a BitGraph is made, BitGraph's
-ceiling writer (`0xf3972408D853c975F86351C311f4310220bbF2a3` on Base) posts a Merkle root over the
-newest proofs' hashes in a transaction, and the block that includes it is the ceiling: the BitGraph
-existed by then. The file in `base-ceiling/` carries the transaction, its proof of inclusion
-against the block's transactions root, and the block's header, so it checks offline.
-
-Nothing was added to the enclave for this demonstration. The paper is fused under `trailer/1`
-exactly as a photograph is on bitgraph.ing, under the bare position commitment (`bitgraph-fuse/1`);
-the answer sheet is recorded exactly as any file is. What is new is only what the bytes are: a
-paper that is a function of the commitment.
+Nothing was added to the enclave for the exam. The request and the answer sheet are bound exactly as
+any file is on bitgraph.ing. What is new is only what the bytes are: a paper that is a function of
+A's nonce.
 
 ---
 
 ## What is trusted
 
-- **The AWS Nitro Enclaves root CA**, bundled in the vendored auditor, the same PEM Amazon
+- **The AWS Nitro Enclaves root CA**, bundled in the vendored verifier, the same PEM Amazon
   publishes. A document that validates and binds is Amazon's hardware saying: this measurement
-  produced this signed body under this key.
-- **The published measurement**, `5a947cc66095adcc…`, reproducible from the tag above on any
-  linux/amd64 host. That is what makes the enclave's rules yours to read: the floor fixed at
-  allocation, the refusal to open a position without one, the 120-second slot lifetime, one
-  filling per slot. Earlier papers name earlier measurements, each published with its tag.
-- **Base**, for the floor block and the ceiling block: their headers and times. The enclave checks
-  the floor header it was given before it signs the block; the verifier checks the header beside
-  the proof hashes to the signed block hash and keeps Base mainnet's schedule, and that the ceiling
-  transaction is included in the block whose header the ceiling file carries. That those blocks are
-  canonical is Base's claim, resting on its sequencer until its batch data is on Ethereum.
-- **Ethereum**, only for papers made before enclave v10, whose floors are Ethereum anchors (and for the bank's
-  own recording, made in September): the
-  verifier checks the witness header hashes to the enclave-signed block hash; that the block is
-  canonical is Ethereum's claim.
-- **The vendored verification code**, all MIT, all readable: `@mikeargento/bitgraph-verify`,
-  `@mikeargento/bitgraph-audit`, `@mikeargento/bitgraph-player` (for the list of published
-  measurements), `@mikeargento/exam-verify`, and the noble cryptography underneath.
+  produced this signed body under this key. Its signed time is the "bound at" instant the report
+  prints, worn with that root.
+- **The published measurement**, `adaad0bef62292d3…` (v13; v12 is also accepted), reproducible
+  from its tag on any linux/amd64 host. That is what makes the enclave's rules yours to read: the
+  nonce and the digest in one action, one counter per chain, nothing between N and N+1.
+  Earlier sittings name earlier measurements, each published with its tag.
+- **Base**, for B's ceiling block, where `answers/base-ceiling/` is carried: its header and time.
+  The verifier checks the ceiling transaction is included in the block whose header the file
+  carries; that the block is canonical is Base's claim. The fused sittings in `archive/` also rest
+  on Base or Ethereum for their floor blocks, as described in their own README.txt.
+- **The vendored verification code**, all MIT, all readable: `@mikeargento/bitgraph-verify`
+  (`verifyAttested`, `verifyCeiling`), `@mikeargento/bitgraph-audit` and `@mikeargento/bitgraph-player`
+  (used for the archived folders), `@mikeargento/exam-verify`, and the noble cryptography underneath.
 
-Not trusted for the paper, its floor, the order or the score: bitgraph.ing, its ledger, the packager, the
+Not trusted for the paper, the order or the score: bitgraph.ing, its ledger, the packager, the
 model provider, and me. Who answered is the packager's word (see Does not prove). The verifier asks
 none of them anything; `verifier/exam.mjs` replaces `fetch`, socket connects and HTTP requests with
 a throw before it loads, so a verifier that tried would fail loudly rather than quietly. (The one
@@ -357,16 +309,15 @@ watch it work with the wifi off.
 
 ```bash
 node verifier/demo.mjs                                   # the table above, every value recomputed
-node verifier/exam.mjs verify demo/claude-sonnet-5-5.exam  # one folder, every check listed; writes report.html and verdict.json beside it
-node verifier/exam.mjs selftest                          # DRBG vectors, determinism, checkers, the sandbox fences, the seven fixtures: 11 self-tests
+node verifier/exam.mjs verify demo/claude-haiku-4-5.exam   # one folder, every check listed; writes report.html and verdict.json beside it
+node verifier/exam.mjs selftest                          # vectors, determinism, checkers, the sandbox fences, the fixtures (9 new, 14 archived): 28 self-tests
 ```
 
-Open `demo/claude-sonnet-5-5.exam/report.html` after the second command: one page, no scripts, the
-verdict word, the score, the sentence with the paper's BitGraph linked to its proof page, the two
-BitGraphs each with its floor, recorded time and ceiling (blocks linked to a public explorer), the
-model, the families, one question opened up, and the claim boundary. It reads with CSS
-off. Or drop any `demo/*.exam` folder on https://bitgraph.ing (that one needs the network): the site
-reads the paper and the answers as two BitGraphs with no changes made for this demonstration.
+Open `demo/claude-haiku-4-5.exam/report.html` after the second command: one page, no scripts, the
+verdict word, the score, the sentence with A linked to its proof page, the two BitGraphs each with
+its bound counts and attested time, B's ceiling, the model, the families, one question opened up, and
+the claim boundary. It reads with CSS off. Or drop the folder on https://bitgraph.ing (that one
+needs the network): the site reads the request and the answers as two BitGraphs.
 
 To re-derive a paper without any of this code, `SPEC.md` is the whole derivation: the seed, the
 DRBG with vectors, the draw order, the archive format, the two positions. An afternoon in Python.
@@ -387,16 +338,21 @@ cloned:
 npx @mikeargento/exam-cli verify ./some-folder.exam
 ```
 
-**On your own bank.** The two positions do not care where the questions come from, and `exam-bank`
+`exam run` is `exam paper` (bind a request naming the bank as A, derive the paper from its nonce), `exam ask` (ask,
+then bind the sheet as B with a Base ceiling), `exam export` (B's ceiling, once written, and the
+README) and `exam verify`. Each step can be run on its own, and `exam export` again later adds a
+ceiling that was not written yet.
+
+**On your own bank.** The two BitGraphs do not care where the questions come from, and `exam-bank`
 is only one bank. A family here is a deterministic generator and a checker: given a seed it produces
 the same instance every time, and given an answer it says right or wrong with no model in the loop.
-Anything of that shape drops in, and the paper is derived from the commitment exactly as it is here.
+Anything of that shape drops in, and the paper is derived from A's nonce exactly as it is here.
 That derivation is what produces the floor, so a generated bank is the case this was built for.
 
-A hand-written set is the other case, and it is worth being exact about what it buys. You can commit
-the set at a position, which binds those bytes to it: the set becomes tamper evident, and it is
+A hand-written set is the other case, and it is worth being exact about what it buys. You can bind
+the set as a BitGraph, which fixes those bytes at a count: the set becomes tamper evident, and it is
 ordered against everything recorded afterwards. It does not give the questions a floor. They were
-written before they were committed, so the commitment is a postmark, and a postmark is the wrong
+written before they were bound, so the BitGraph is a postmark, and a postmark is the wrong
 direction for contamination. A held-out set gets the ordering; only a derived set gets the
 not-before.
 
@@ -405,21 +361,25 @@ not-before.
 ## What is in here
 
 ```
-demo/<model>.exam/                the six sittings; each holds:
-  paper/                            paper.json (the twenty questions), new-file/paper.fused.json (the committed bytes), proof.json,
-                                    base-floor/floor-header.json (the floor block's header), base-ceiling/ceiling.json (the Base ceiling)
-  answers/                          answers.json, proof.json, base-floor/, base-ceiling/
-  bank/                             bank.json, generator.tar, proof.json (the bank's own recording, position 8546), ethereum-anchors/
+demo/claude-haiku-4-5.exam/       the sitting; it holds:
+  request/                          request.json (BitGraph A's bytes: names the bank by digest), proof.json (A)
+  bank/                             bank.json, generator.tar (its generator source)
+  paper/                            paper.json (the twenty questions, derived from A's nonce; not bound itself)
+  answers/                          answers.json (BitGraph B's bytes: names the paper's digest and A's proof hash),
+                                    proof.json (B), base-ceiling/ceiling.json (B's Base ceiling)
   raw/q01.json … q20.json           every request and reply, verbatim
   README.txt (report.html and verdict.json are written beside it when you verify)
-demo/<model>.console.txt          what `exam run` printed
-archive/2026-09-sittings/         the September 2026 sittings, on the Ethereum floor; they verify as they did
-archive/2026-09-fixtures/         the September 2026 fixtures
+demo/claude-haiku-4-5.console.txt what `exam run` printed
+archive/2026-10-sittings/         the six fused sittings of 7 October 2026, on a Base floor; they verify as they did
+archive/2026-10-fixtures/         their seven fixtures
+archive/2026-09-sittings/         the September 2026 sittings, on the Ethereum floor
+archive/2026-09-fixtures/         their seven fixtures
 packages/exam-bank/               the bank and its generators
-packages/exam-core/               the seed, the DRBG, the derivation, the two positions
-packages/exam-ask/                asking a model
-packages/exam-verify/             offline verification and grading
-packages/exam-cli/                the CLI; fixtures/ holds the seven fixtures
+packages/exam-core/               the seed, the DRBG, the derivation, the two BitGraphs (bind through /api/commit)
+packages/exam-ask/                asking a model, then binding the sheet
+packages/exam-verify/             offline verification and grading, both forms
+packages/exam-cli/                the CLI; fixtures/ holds the nine fixtures
+scripts/make-fixtures.mjs         how the fixtures were made from the sitting, offline
 verifier/exam.mjs                 `exam verify` and `exam selftest` with the network nailed shut
 verifier/demo.mjs                 the table
 SPEC.md                           the derivation, with vectors
@@ -430,12 +390,21 @@ The release zip is this tree with `packages/` packed to tarballs and the verific
 vendored under `verifier/node_modules/`, so that it runs with nothing installed. Everything you
 can read here is what is in there.
 
+## The archived sittings
+
+The sittings of September and 7 October 2026 were made the earlier way: a position held open first,
+the paper derived from that position's commitment and committed into it, each proof signing a floor
+block (Ethereum in September, Base from 7 October). Enclave v12 (18 October 2026) retired held
+positions; a bind is now the only way to make a BitGraph. Those folders, in `archive/` with their
+fixtures, keep verifying through exactly the steps they were made for; the verifier tells the two
+forms apart by whether the paper carries its own proof.
+
 ## License
 
 The verification path is MIT: `verifier/`, `@mikeargento/exam-verify`, and the BitGraph verifier,
 auditor and player it builds on. Verification of BitGraph proofs is and remains permissionless.
-The packages that make positions and papers are under the BitGraph license in `LICENSE.txt`, with
+The packages that make BitGraphs and papers are under the BitGraph license in `LICENSE.txt`, with
 an evaluation grant written in so that you can run `exam run` against bitgraph.ing and check the
-result yourself. The mechanism, a position allocated before the bytes exist, is patent pending.
+result yourself. The mechanism is patent pending.
 
 Mike Argento · mike@bitgraph.ing

@@ -1,0 +1,2 @@
+other-nonce: paper/paper.json derived, correctly, from a nonce that is not A's: questions that could have been written before A.
+Expected: REJECT (paper)

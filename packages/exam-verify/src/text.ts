@@ -12,13 +12,19 @@ export function floorPhrase(f: FloorReport | null): string {
   return f.timeWithheld !== undefined ? `not before ${block} (header time withheld: stamped after the attestation)` : `not before ${block} (header time not in hand)`;
 }
 
-/** One BitGraph as its proof page reads: the name and link, then floor, recorded, ceiling. */
-export function bitgraphLines(label: string, p: PositionReport): string[] {
+/** One BitGraph as its proof page reads: the name and link, then floor (fused form) or the bind's two counts, recorded, ceiling. */
+export function bitgraphLines(label: string, p: PositionReport, form: ExamVerdict["form"] = "fused"): string[] {
   const out = [`${label}: ${p.bitgraph}  ${p.proofUrl}`];
-  out.push(`  floor     ${floorPhrase(p.floor)}`);
+  if (form === "two-bitgraph") out.push(`  bound     nonce at count ${p.slotCounter ?? "?"}, digest at ${p.counter}, one atomic action, epoch ${p.epochId.slice(0, 12)}…`);
+  else out.push(`  floor     ${floorPhrase(p.floor)}`);
   out.push(`  recorded  ${p.recordedAtMs !== null ? `${formatUtc(Math.floor(p.recordedAtMs / 1000))} (the AWS Nitro attestation's time)` : "no validated attestation time"}`);
   out.push(`  ceiling   ${p.ceiling !== null ? `existed by ${blockName(p.ceiling.blockNumber, "base")} (header time ${formatUtc(p.ceiling.time)})` : "not in this folder"}`);
   return out;
+}
+
+/** The two BitGraphs' labels: A and B in the two-BitGraph form, the paper and the answers in the fused one. */
+export function labels(v: ExamVerdict): [string, string] {
+  return v.form === "two-bitgraph" ? ["A (the request; its nonce made the paper)", "B (the answers)"] : ["Paper", "Answers"];
 }
 
 export function renderText(v: ExamVerdict): string {
@@ -29,8 +35,10 @@ export function renderText(v: ExamVerdict): string {
   for (const f of v.families) out.push(`  ${f.title}: ${f.correct}/${f.total}`);
   if (v.claim.sentence) out.push(v.claim.sentence);
   if (v.claim.began) out.push(v.claim.began);
-  if (v.paper) out.push(...bitgraphLines("Paper", v.paper));
-  if (v.answers) out.push(...bitgraphLines("Answers", v.answers));
+  const [first, second] = labels(v);
+  // In the two-BitGraph form only B is queued for Base, so A has no ceiling row unless a file was put there.
+  if (v.paper) out.push(...bitgraphLines(first, v.paper, v.form).filter((l) => !(v.form === "two-bitgraph" && v.paper!.ceiling === null && l.startsWith("  ceiling"))));
+  if (v.answers) out.push(...bitgraphLines(second, v.answers, v.form));
   if (v.model) out.push(`Model: ${v.model.provider} ${v.model.id}${v.model.reportedVersion && v.model.reportedVersion !== v.model.id ? ` (reported ${v.model.reportedVersion})` : ""}`);
   out.push("");
   for (const l of v.lines) out.push(`  [${l.state}] step ${l.step} ${l.name}: ${l.detail}`);

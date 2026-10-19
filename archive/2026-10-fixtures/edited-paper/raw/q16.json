@@ -1,0 +1,49 @@
+{
+  "version": "exam-raw/1",
+  "id": 16,
+  "family": "logic",
+  "provider": "anthropic",
+  "model": "claude-haiku-4-5-20251001",
+  "request": {
+    "model": "claude-haiku-4-5-20251001",
+    "max_tokens": 16000,
+    "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "5 people (Cleo, Esme, Fitz, Gwen, Dev) sit in a row of 5 seats numbered 1 to 5 from left to right. All of the following are true:\n\n1. Cleo sits in seat 2.\n2. Fitz sits in seat 5.\n3. Cleo does not sit at either end of the row.\n4. Esme sits at one end of the row.\n5. Dev sits immediately to the left of Fitz.\n\nWho sits where?\n\nGive the names in seat order from seat 1 to the last seat, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+      }
+    ],
+    "temperature": 0
+  },
+  "response": {
+    "model": "claude-haiku-4-5-20251001",
+    "id": "msg_011Cfn8hPDwcT2CLBMaQnKSw",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "I need to work through these constraints systematically.\n\n**Given facts:**\n1. Cleo sits in seat 2.\n2. Fitz sits in seat 5.\n3. Cleo does not sit at either end of the row. (This is consistent with fact 1 - seat 2 is not an end)\n4. Esme sits at one end of the row (seat 1 or seat 5).\n5. Dev sits immediately to the left of Fitz.\n\n**Deductions:**\n\nFrom fact 2: Fitz is in seat 5.\n\nFrom fact 5: Dev sits immediately to the left of Fitz. Since Fitz is in seat 5, Dev must be in seat 4.\n\nFrom fact 1: Cleo is in seat 2.\n\nFrom fact 4: Esme sits at one end of the row. The ends are seats 1 and 5. Since Fitz is in seat 5, Esme must be in seat 1.\n\n**Remaining person:** Gwen must be in the remaining seat, which is seat 3.\n\n**Verification:**\n1. Cleo in seat 2? ✓\n2. Fitz in seat 5? ✓\n3. Cleo not at either end? ✓ (seat 2 is not an end)\n4. Esme at one end? ✓ (seat 1)\n5. Dev immediately left of Fitz? ✓ (Dev in seat 4, Fitz in seat 5)\n\n**Seat arrangement:**\n- Seat 1: Esme\n- Seat 2: Cleo\n- Seat 3: Gwen\n- Seat 4: Dev\n- Seat 5: Fitz\n\nANSWER: Esme, Cleo, Gwen, Dev, Fitz"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 204,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 437,
+      "service_tier": "standard",
+      "inference_geo": "not_available"
+    },
+    "diagnostics": null
+  },
+  "incomplete": false
+}

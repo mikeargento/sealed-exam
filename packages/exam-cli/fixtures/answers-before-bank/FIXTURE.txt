@@ -1,0 +1,2 @@
+answers-before-bank: B's counts moved below A's (which also breaks B's signature: a real enclave cannot sign this).
+Expected: REJECT (order)

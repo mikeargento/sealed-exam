@@ -1,1 +1,2 @@
-edited-paper: one prompt altered between derivation and commit, then fused and committed under the same position for real. Expected: REJECT (paper)
+edited-paper: one prompt in paper/paper.json altered after it was derived from A's nonce.
+Expected: REJECT (paper)

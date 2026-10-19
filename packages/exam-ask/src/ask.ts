@@ -1,19 +1,20 @@
 // Copyright (c) Argento Computing Inc. All rights reserved. See LICENSE.
 
 /**
- * Ask, then seal. Reads the committed paper from the run folder, asks the
+ * Ask, then bind. Reads the paper derived from BitGraph A's nonce, asks the
  * model one question at a time, writes each raw exchange under raw/, writes
- * the answer sheet, and records it as a BitGraph after the paper. The paper
- * digest the sheet names is the FUSED paper's: the bytes the slot spent.
+ * the answer sheet, and binds it as BitGraph B. The sheet names the paper's
+ * digest and A's proof hash, so B points back at the BitGraph the questions
+ * came from.
  */
 import { sha256 } from "@noble/hashes/sha256";
 import { canonicalize } from "@mikeargento/bitgraph-verify";
 import type { BitGraphProof } from "@mikeargento/bitgraph-verify";
 import { extractAnswer } from "@mikeargento/exam-bank";
-import { b64, floorEvidenceFor, isPaper, paths, readBytes, readJson, record, writeBytes, writeFloorEvidence, writeJson, type FloorEvidence, type Paper, type Transport } from "@mikeargento/exam-core";
+import { b64, bind, checkBound, isPaper2, paths, readBytes, readJson, writeBytes, writeJson, type Bound, type LedgerProof, type Paper2, type Transport } from "@mikeargento/exam-core";
 import { providerById, type ProviderId, type Reply } from "./providers.js";
 
-export const ANSWERS_VERSION = "exam-answers/1" as const;
+export const ANSWERS_VERSION = "exam-answers/2" as const;
 export const RAW_VERSION = "exam-raw/1" as const;
 
 /** Fixed for exam-bank/1; part of every request digest. */
@@ -21,7 +22,10 @@ export const SYSTEM_PROMPT = "You are sitting a written exam. Answer each questi
 
 export interface AnswerSheet {
   version: typeof ANSWERS_VERSION;
+  /** SHA-256 of paper/paper.json. */
   paperDigestB64: string;
+  /** BitGraph A, the bind of the request whose nonce made the paper. */
+  a: { proofHash: string; epochId: string; counter: string };
   model: { provider: ProviderId; id: string; reportedVersion: string | null };
   /** "carried": the raw/ files ship in the folder. "declared-not-carried": only their digests do. */
   raw: "carried" | "declared-not-carried";
@@ -53,19 +57,19 @@ export type AskEvent =
   | { kind: "asking"; total: number }
   | { kind: "answered"; id: number; done: number; total: number }
   | { kind: "sealing"; total: number }
-  | { kind: "sealed"; proof: BitGraphProof; floor: FloorEvidence };
+  | { kind: "sealed"; proof: BitGraphProof; bound: Bound };
 
 export interface AskResult {
   sheet: AnswerSheet;
   sheetBytes: Uint8Array;
   proof: BitGraphProof;
-  paper: Paper;
+  paper: Paper2;
 }
 
 export function isAnswerSheet(x: unknown): x is AnswerSheet {
   if (x === null || typeof x !== "object") return false;
   const s = x as Record<string, unknown>;
-  return s.version === ANSWERS_VERSION && typeof s.paperDigestB64 === "string" && typeof s.model === "object" && s.model !== null && Array.isArray(s.answers) && (s.raw === "carried" || s.raw === "declared-not-carried");
+  return s.version === ANSWERS_VERSION && typeof s.paperDigestB64 === "string" && typeof s.a === "object" && s.a !== null && typeof s.model === "object" && s.model !== null && Array.isArray(s.answers) && (s.raw === "carried" || s.raw === "declared-not-carried");
 }
 
 /** The raw file's bytes, exactly as written; its digest is what the sheet names. */
@@ -75,13 +79,15 @@ export function rawFileBytes(raw: RawExchange): Uint8Array {
 
 export async function askAndSeal(o: AskOptions): Promise<AskResult> {
   const provider = providerById(o.provider);
-  const paper = await readJson<Paper>(paths.paper.json(o.root));
-  if (!isPaper(paper)) throw new Error(`no paper in ${o.root}; run \`exam paper\` first`);
-  const fused = await readBytes(paths.paper.fused(o.root));
-  const paperProof = await readJson<BitGraphProof>(paths.paper.proof(o.root));
-  if (fused === null || paperProof === null) throw new Error(`the paper in ${o.root} is not sealed; run \`exam paper\` first`);
-  const paperDigestB64 = b64(sha256(fused));
-  if (paperProof.artifact?.digestB64 !== paperDigestB64) throw new Error("paper/new-file/paper.fused.json does not hash to paper/proof.json's digest; nothing asked");
+  const paperBytes = await readBytes(paths.paper.json(o.root));
+  const paper = paperBytes === null ? null : (JSON.parse(new TextDecoder().decode(paperBytes)) as unknown);
+  if (!isPaper2(paper)) throw new Error(`no exam-paper/2 in ${o.root}; run \`exam paper\` first`);
+  const requestBytes = await readBytes(paths.request.json(o.root));
+  const aProof = await readJson<LedgerProof>(paths.request.proof(o.root));
+  if (requestBytes === null || aProof === null) throw new Error(`BitGraph A (request/request.json and request/proof.json) is not in ${o.root}; run \`exam paper\` first`);
+  const A = await checkBound(aProof, requestBytes);
+  if (b64(A.nonce) !== paper.nonceB64) throw new Error("paper/paper.json was not derived from BitGraph A's nonce; nothing asked");
+  const paperDigestB64 = b64(sha256(paperBytes!));
 
   const total = paper.questions.length;
   o.onEvent?.({ kind: "asking", total });
@@ -109,15 +115,15 @@ export async function askAndSeal(o: AskOptions): Promise<AskResult> {
     if (o.keepRaw) await writeBytes(paths.raw.file(o.root, q.id), bytes);
     answers.push({ id: q.id, answer: extractAnswer(q.family, r.text), rawDigestB64: b64(sha256(bytes)) });
   }
-  const sheet: AnswerSheet = { version: ANSWERS_VERSION, paperDigestB64, model: { provider: provider.id, id: o.model, reportedVersion }, raw: o.keepRaw ? "carried" : "declared-not-carried", answers };
+  const a = { proofHash: A.proofHash, epochId: A.proof.commit.epochId ?? "", counter: A.proof.commit.counter ?? "" };
+  const sheet: AnswerSheet = { version: ANSWERS_VERSION, paperDigestB64, a, model: { provider: provider.id, id: o.model, reportedVersion }, raw: o.keepRaw ? "carried" : "declared-not-carried", answers };
   const sheetBytes = canonicalize(sheet as unknown as BitGraphProof);
   await writeBytes(paths.answers.json(o.root), sheetBytes);
 
   o.onEvent?.({ kind: "sealing", total });
-  const proof = await record(o.transport ?? {}, sheetBytes);
-  await writeJson(paths.answers.proof(o.root), proof);
-  const floor = await floorEvidenceFor(o.transport ?? {}, proof);
-  await writeFloorEvidence(paths.answers.dir(o.root), floor);
-  o.onEvent?.({ kind: "sealed", proof, floor });
-  return { sheet, sheetBytes, proof, paper };
+  // The sheet names its model's raw digests and A's proof hash: unique bytes, so a lost answer is read back by digest.
+  const B = await bind(o.transport ?? {}, sheetBytes, { readBack: true, ceiling: true });
+  await writeJson(paths.answers.proof(o.root), B.proof);
+  o.onEvent?.({ kind: "sealed", proof: B.proof, bound: B });
+  return { sheet, sheetBytes, proof: B.proof, paper };
 }

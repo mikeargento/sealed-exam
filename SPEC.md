@@ -1,18 +1,15 @@
-# The sealed exam: derivation spec (`exam/1`, bank `exam-bank/1`)
+# The sealed exam: derivation spec (`exam/2`, bank `exam-bank/1`)
 
 Everything a verifier needs to re-derive a paper from a proof, in any language. Nothing here
-depends on a library whose output could move.
+depends on a library whose output could move. Section 7 keeps `exam/1`, the derivation of the
+archived folders made before 2026-10-18.
 
 ## 1. Inputs
 
-- **commitment** (32 bytes): the position commitment of the paper's proof (the bare slot
-  commitment, `bitgraph-fuse/1`), recomputed from the proof's own slot record exactly as
-  `@mikeargento/bitgraph-verify`'s `computeSlotCommitment` does:
-  `SHA-256("bitgraph-fuse/1" || 0x00 || slotRecordHash || nonce)`, where `slotRecordHash` is
-  SHA-256 of the canonical JSON of the slot record without `signatureB64` and `nonce` is the
-  record's `nonceB64` decoded. The same 32 bytes are the last 32 of the fused paper's 48-byte trailer.
-  The floor block is not part of this preimage: the paper stays `bitgraph-fuse/1` on every enclave,
-  and its floor is the block the proof signs beside it (section 6).
+- **nonce** (32 bytes): BitGraph A's `commit.nonceB64`, decoded. A is the bind of the sitting's
+  request, which names the bank by digest (section 6): the enclave drew the nonce at count
+  `commit.slotCounter` and bound the request's digest at `commit.counter` = `slotCounter + 1` in one
+  atomic action (`commit.atomic: true`), so the nonce appears for the first time in A's proof.
 - **bankDigest** (32 bytes): `bank.json`'s `bankDigestB64` decoded. Recomputed as
   SHA-256 of the canonical JSON of `bank.json` with the `bankDigestB64` member removed, where
   `generatorTarDigestB64` inside it is SHA-256 of the generator source archive (section 5).
@@ -23,9 +20,17 @@ UTF-8, `undefined` members dropped (the verify package's `canonicalize`).
 ## 2. Seed
 
 ```
-seed = SHA-256( "exam/1" || 0x00 || commitment || 0x00 || bankDigest )
+seed = SHA-256( "exam/2" || 0x00 || nonce || 0x00 || bankDigest )
 ```
-(`"exam/1"` is six ASCII bytes; 32 + 1 + 32 + 1 + 32 = 72 bytes of preimage after the label.)
+(`"exam/2"` is six ASCII bytes; 32 + 1 + 32 + 1 + 32 = 72 bytes of preimage after the label.)
+
+Vector (nonce = `000102…1e1f`, the 32 bytes 0x00 through 0x1f; bankDigest =
+`/VEJoBwdHB4yZlPWNOg1IPVAMJiTAO8l7qoUmGIdBpg=`, the shipped bank), checked against Python's `hashlib`:
+
+```
+seed                    = a37caf6c123b69041c8dd1e83ef553e69c06345e7fca28405c7c81c8ef8e4834
+SHA-256(paper, base64)  = mSA9U+0PzhFmzO8/q/2z2309MKmsdF8qK+5EGjrn/nI=
+```
 
 ## 3. DRBG
 
@@ -73,10 +78,11 @@ for q = 1 .. k:
 ```
 
 Each family's `generate` is the code in `src/families/*.ts` of `@mikeargento/exam-bank`, whose
-bytes are in the generator archive the bank digest covers. The paper is the canonical JSON of
+bytes are in the generator archive the bank digest covers. The paper, `paper/paper.json`, is the
+canonical JSON of
 
 ```json
-{ "version": "exam-paper/1", "bankDigestB64": "...", "commitmentB64": "...", "k": 20,
+{ "version": "exam-paper/2", "bankDigestB64": "...", "nonceB64": "<A's commit.nonceB64>", "k": 20,
   "questions": [ { "id": 1, "family": "arith", "prompt": "..." }, ... ] }
 ```
 
@@ -89,33 +95,66 @@ entries sorted by path (byte order), each header with mode `0644`, uid `0`, gid 
 typeflag `0`, magic `ustar\0` version `00`, no prefix, no PAX; content padded to 512 bytes; two
 zero blocks at the end. `generatorTarDigestB64` = SHA-256 of the whole archive.
 
-## 6. The two positions
+## 6. The two BitGraphs
 
-- **Paper**: fused under placement `trailer/1` (`bitgraph-fuse/1`): the fused bytes are the paper's
-  canonical JSON followed by the 48-byte trailer `"BGFUSE01" || 0x00 × 8 || commitment`; the
-  proof's `artifact.digestB64` is SHA-256 of the fused bytes; `attribution` is
-  `{ name: "bitgraph-fuse/1", title: "trailer/1", message: <SHA-256 of the paper JSON, base64> }`.
-- **Answers**: `exam-answers/1` canonical JSON, recorded (no fuse, no attribution): the proof's
-  `artifact.digestB64` is SHA-256 of `answers.json`. `paperDigestB64` inside it is the FUSED paper's
-  digest. Its `commit.counter` must exceed the paper's on the same `epochId` and `chainId`.
-- **Floors**: each proof signs exactly one floor, read with `signedFloorOf` from
-  `@mikeargento/bitgraph-verify` (a proof that signs two is ambiguous and floors nothing).
-  - **Base** (enclave v10, papers made from 2026-10-07): `commit.slotFloor { chain: "base",
-    evmChainId: 8453, blockNumber, blockHash, blockTimestamp }`, the Base mainnet block the enclave
-    fixed when it opened the position. Its header is in `base-floor/floor-header.json` beside the
-    proof, `bitgraph-floor-header/1` as `@mikeargento/bitgraph-audit` reads it:
-    `{ version, chain: "base", evmChainId: 8453, blockNumber, blockHash, blockTimestamp, header }`,
-    `header` the block header's RLP as 0x hex. Checks (`checkFloorHeader`): keccak-256 of the header
-    is `blockHash`; its number is `blockNumber`; its time is the signed `blockTimestamp`, which is
-    Base mainnet's schedule, `1686789347 + 2 × blockNumber`. The floor time is stated only when it
-    is not after the attestation document's own time (`floorTimeIsBound`); otherwise it is withheld
-    and said so, and the block still floors the paper. There are no Ethereum anchors for these
-    positions and no anchor after: order after the paper is the chain of proof hashes.
-  - **Ethereum** (enclave v7 to v9, papers made before 2026-10-07, the earlier format):
-    `commit.slotAnchor { counter, blockNumber, blockHash }`; the witness file
-    `ethereum-anchors/anchor-before-witness.json` holds the header, which must keccak-256 to
-    `blockHash`; the header's 12th RLP field is the block timestamp.
+Both are binds made through `POST /api/commit` (`{"digests":[{"digestB64","hashAlg":"sha256"}],
+"chainId":"bitgraph:main"}`): the request carries the digest only. Both are checked with
+`verifyAttested` from `@mikeargento/bitgraph-verify` against their bytes: the Ed25519 signature
+over the signed body, the nonce record and its binding (`slotHashB64`), the atomic form
+(`commit.atomic` is true and `counter = slotCounter + 1`; a proof without it is refused), the AWS
+Nitro attestation (certificate chain to the AWS root at the document's own instant, `user_data` =
+SHA-256 of the full signed body), and a PCR0 among BitGraph's published images.
 
-  Print floors with their chain: "not before Base block N (header time T)", "not before Ethereum
-  block N (header time T)". A unit's Base ceiling, when `base-ceiling/ceiling.json` (bitgraph-ceiling/1)
-  is carried and checks, prints as "existed by Base block M (header time T)". Never "at".
+- **A** binds `request/request.json`, the canonical JSON of
+
+  ```json
+  { "version": "exam-request/1", "bankDigestB64": "<the bank's bankDigestB64>", "sitting": "<a fresh UUID>",
+    "asks": "Twenty questions from the named bank, derived from this BitGraph's nonce (exam/2) once it is bound." }
+  ```
+
+  `artifact.digestB64` = SHA-256 of those bytes; the sitting id makes them, and so A's digest, unique
+  to the sitting. `bankDigestB64` must equal `bank/bank.json`'s. Its nonce is section 1's input.
+- **B** binds `answers/answers.json`, bound with `"ceiling": true` beside the digests so the host
+  queues its proof hash for a Base ceiling, the canonical JSON of
+
+  ```json
+  { "version": "exam-answers/2", "paperDigestB64": "<SHA-256 of paper/paper.json>",
+    "a": { "proofHash": "<A's proof hash>", "epochId": "...", "counter": "..." },
+    "model": { "provider": "...", "id": "...", "reportedVersion": "..." }, "raw": "carried",
+    "answers": [ { "id": 1, "answer": "...", "rawDigestB64": "<SHA-256 of raw/q01.json>" }, ... ] }
+  ```
+
+  A's proof hash is `computeProofHash` (bitgraph-verify) over A's proof without the ledger's
+  `proofHash` member; where A carries one, it must be equal.
+- **Order**: A and B carry the same `commit.epochId` and `commit.chainId`, and B's
+  `commit.slotCounter` (its nonce's count) is greater than A's `commit.counter`. Counts do not
+  compare across epochs: a pair in two epochs is undetermined, not false.
+- **Time**: there is no floor block. The instant each was bound is its attestation document's own
+  signed time, printed with that root ("by the AWS Nitro attestation's signed clock"). B's Base
+  ceiling, when `answers/base-ceiling/ceiling.json` (bitgraph-ceiling/1) is carried and checks with
+  `verifyCeiling`, prints as "existed by Base block M (header time T)".
+
+## 7. `exam/1`: the archived folders (before 2026-10-18)
+
+The September and 7 October 2026 sittings derived the paper from a held position's commitment,
+not from a nonce. Everything above holds with these differences.
+
+- **Input**: `commitment = SHA-256("bitgraph-fuse/1" || 0x00 || slotRecordHash || nonce)`, where
+  `slotRecordHash` is SHA-256 of the canonical JSON of the paper proof's slot record without
+  `signatureB64` and `nonce` is that record's `nonceB64` decoded (bitgraph-verify's
+  `computeSlotCommitment`).
+- **Seed**: `SHA-256("exam/1" || 0x00 || commitment || 0x00 || bankDigest)`.
+- **Paper**: `exam-paper/1`, with `commitmentB64` in place of `nonceB64`. It was committed under
+  placement `trailer/1`: the paper's canonical JSON followed by the 48-byte trailer
+  `"BGFUSE01" || 0x00 × 8 || commitment`, whose SHA-256 is the paper proof's `artifact.digestB64`;
+  `attribution` is `{ name: "bitgraph-fuse/1", title: "trailer/1", message: <SHA-256 of the paper JSON, base64> }`.
+- **Answers**: `exam-answers/1`, with no `a` member; `paperDigestB64` names the trailered bytes.
+  Its `commit.counter` exceeds the paper's on the same `epochId` and `chainId`.
+- **Floors**: each proof signs one floor, read with `signedFloorOf`. Base (from 2026-10-07):
+  `commit.slotFloor { chain: "base", evmChainId: 8453, blockNumber, blockHash, blockTimestamp }`,
+  checked against `base-floor/floor-header.json` (`bitgraph-floor-header/1`: keccak-256 of the header
+  is `blockHash`, its number and time are the signed ones, the time is Base mainnet's schedule
+  `1686789347 + 2 × blockNumber`, and it is stated only when not after the attestation's own time).
+  Ethereum (enclave v7 to v9): `commit.slotAnchor { counter, blockNumber, blockHash }`, checked
+  against `ethereum-anchors/anchor-before-witness.json`, whose header must keccak-256 to `blockHash`;
+  the header's 12th RLP field is the block timestamp.

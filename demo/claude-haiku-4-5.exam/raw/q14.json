@@ -1,30 +1,30 @@
 {
   "version": "exam-raw/1",
   "id": 14,
-  "family": "strings",
+  "family": "arith",
   "provider": "anthropic",
-  "model": "claude-haiku-4-5-20251001",
+  "model": "claude-haiku-4-5",
   "request": {
-    "model": "claude-haiku-4-5-20251001",
+    "model": "claude-haiku-4-5",
     "max_tokens": 16000,
     "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
     "messages": [
       {
         "role": "user",
-        "content": "Start with the string (between the brackets, without them): [QcsL36di9QO65A]\n\nApply these steps in order:\n\n1. Shift every letter forward by 13 places in the alphabet, wrapping from z back to a (and Z back to A); keep each letter's case; leave digits unchanged.\n2. Delete every 2nd character (the 2nd, 4th, 6th, … counting from 1).\n3. Rotate the string left by 1: move its first 1 character to the end, in the same order.\n4. Reverse the string.\n\nWhat is the resulting string?\n\nGive the final string exactly, and nothing else after ANSWER:.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "Compute exactly:\n\n753487 * (85507039 + 370914) + 911541623\n\nGive the exact integer, with no thousands separators.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011Cfn7YFTzz5PmXzCGNdh7Z",
+    "id": "msg_011CgB25aNK8zGK1KF9Edo8q",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I'll work through this step-by-step.\n\n**Starting string:** QcsL36di9QO65A\n\n**Step 1: Shift every letter forward by 13 places (ROT13), keep digits unchanged**\n- Q → D\n- c → p\n- s → f\n- L → Y\n- 3 → 3\n- 6 → 6\n- d → q\n- i → v\n- 9 → 9\n- Q → D\n- O → B\n- 6 → 6\n- 5 → 5\n- A → N\n\nResult: **DpfY36qv9DB65N**\n\n**Step 2: Delete every 2nd character (positions 2, 4, 6, 8, 10, 12, 14)**\nPositions: D(1) p(2) f(3) Y(4) 3(5) 6(6) q(7) v(8) 9(9) D(10) B(11) 6(12) 5(13) N(14)\n\nKeep positions 1, 3, 5, 7, 9, 11, 13:\n- D, f, 3, q, 9, B, 5\n\nResult: **Df3q9B5**\n\n**Step 3: Rotate left by 1 (move first character to end)**\n- Remove D from front, add to end\n- f3q9B5D\n\nResult: **f3q9B5D**\n\n**Step 4: Reverse the string**\n- D5B9q3f\n\nResult: **D5B9q3f**\n\nANSWER: D5B9q3f"
+        "text": "I need to compute: 753487 * (85507039 + 370914) + 911541623\n\nLet me break this down step by step.\n\n**Step 1: Calculate the sum in parentheses**\n85507039 + 370914 = 85877953\n\n**Step 2: Multiply 753487 by 85877953**\nLet me compute 753487 × 85877953\n\nI'll break this into manageable parts:\n753487 × 85877953\n\nLet me use the standard multiplication approach:\n753487 × 85877953\n= 753487 × (85000000 + 877953)\n= 753487 × 85000000 + 753487 × 877953\n\n753487 × 85000000 = 64046395000000\n\nNow for 753487 × 877953:\n753487 × 877953\n= 753487 × (800000 + 77953)\n= 753487 × 800000 + 753487 × 77953\n= 602789600000 + 753487 × 77953\n\n753487 × 77953:\n= 753487 × (80000 - 2047)\n= 753487 × 80000 - 753487 × 2047\n= 60278960000 - 1542649489\n= 58736310511\n\nSo: 753487 × 877953 = 602789600000 + 58736310511 = 661525910511\n\nTherefore: 753487 × 85877953 = 64046395000000 + 661525910511 = 64707920910511\n\n**Step 3: Add 911541623**\n64707920910511 + 911541623 = 64708832452134\n\nANSWER: 64708832452134"
       }
     ],
     "container": null,
@@ -32,16 +32,17 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 215,
+      "input_tokens": 93,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 403,
+      "output_tokens": 438,
       "service_tier": "standard",
-      "inference_geo": "not_available"
+      "inference_geo": "not_available",
+      "speed": "standard"
     },
     "diagnostics": null
   },

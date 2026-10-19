@@ -1,7 +1,10 @@
 // Copyright (c) Argento Computing Inc. Licensed under the MIT License. See LICENSE.
 
 /**
- * `exam verify <folder>`: entirely offline, three words.
+ * `exam verify <folder>`: entirely offline, three words. A folder is one of
+ * two forms: the two-BitGraph sitting (from 2026-10-19, verify2.ts), or the
+ * fused paper of 2026-09 and 2026-10 (paper/proof.json beside the paper),
+ * verified below exactly as it was when it was made.
  *
  *   NO-EVIDENCE   something the claim needs is not in the folder, or this
  *                 verifier cannot re-derive what it holds (a bank it does
@@ -11,7 +14,7 @@
  *   ACCEPT        everything checks, and the score is what re-running the
  *                 checkers says. Never read from a file.
  *
- * The steps of the brief, in order. Step 1 verifies the paper's BitGraph
+ * The fused form, in order. Step 1 verifies the paper's BitGraph
  * as trailer/1 today does (bitgraph-verify's verifyFuse, the audit
  * package's Nitro attestation validator, the floor block's header by
  * keccak: base-floor/floor-header.json for a Base floor, the anchor witness
@@ -21,6 +24,7 @@
  * paper, and its place after the paper. Step 4 grades.
  */
 import { existsSync } from "node:fs";
+import { verifyBoundExam } from "./verify2.js";
 import { join } from "node:path";
 import { sha256 } from "@noble/hashes/sha256";
 import { validateNitroAttestationDocument } from "@mikeargento/bitgraph-audit";
@@ -32,7 +36,7 @@ import { ANCHOR_DIR, BASE_FLOOR_DIR, CEILING_DIR, CEILING_FILE, CLAIM, FLOOR_HEA
 
 export type Verdict = "ACCEPT" | "REJECT" | "NO-EVIDENCE";
 export type LineState = "PASS" | "FAIL" | "NO-EVIDENCE" | "UNDETERMINED";
-export type Disagreed = "paper" | "commitment" | "answers" | "order";
+export type Disagreed = "bank" | "paper" | "commitment" | "answers" | "order";
 
 export interface Line { step: 1 | 2 | 3 | 4; name: string; state: LineState; detail: string }
 
@@ -58,7 +62,7 @@ export interface CeilingReport {
 }
 
 export interface PositionReport {
-  /** "BitGraph #89": the commit's counter, as the proof page names it. */
+  /** "BitGraph #89": the commit's counter, as the proof page names it. In the two-bitgraph form, `paper` is A and `answers` is B. */
   bitgraph: string;
   /** Its proof page, for people. Nothing verified here reads it. */
   proofUrl: string;
@@ -84,6 +88,8 @@ export interface QuestionReport {
 
 export interface ExamVerdict {
   version: "exam-verdict/1";
+  /** "two-bitgraph": A binds a request naming the bank, its nonce makes the paper, B binds the answers. "fused": the paper fused under a held position (before 2026-10-18). */
+  form: "two-bitgraph" | "fused";
   verdict: Verdict;
   /** Player convention: ACCEPT 0, REJECT 1, NO-EVIDENCE 2. */
   exitCode: 0 | 1 | 2;
@@ -276,7 +282,13 @@ export async function ceilingStep(step: 1 | 3, proof: BitGraphProof, file: strin
   return { ceiling: { blockNumber: c.blockNumber, blockHash: c.blockHash, time: c.blockTimestamp }, lines };
 }
 
+/** The fused folders keep the paper's own proof beside it; a two-BitGraph folder never has one. */
 export async function verifyExam(root: string): Promise<ExamVerdict> {
+  const fusedForm = existsSync(paths.paper.proof(root)) || existsSync(paths.paper.fused(root));
+  return fusedForm ? verifyFusedExam(root) : verifyBoundExam(root);
+}
+
+export async function verifyFusedExam(root: string): Promise<ExamVerdict> {
   const lines: Line[] = [];
   const notes: string[] = [];
   const missing: string[] = [];
@@ -303,7 +315,7 @@ export async function verifyExam(root: string): Promise<ExamVerdict> {
   if (existsSync(join(root, "grade.json"))) notes.push("A grade.json was found in the folder and was not read; the score below was recomputed by running the checkers.");
 
   const empty = (verdict: Verdict, r: string): ExamVerdict => ({
-    version: "exam-verdict/1", verdict, exitCode: verdict === "ACCEPT" ? 0 : verdict === "REJECT" ? 1 : 2, reason: r, disagreed, missing, score: null, families: [], questions: [],
+    version: "exam-verdict/1", form: "fused", verdict, exitCode: verdict === "ACCEPT" ? 0 : verdict === "REJECT" ? 1 : 2, reason: r, disagreed, missing, score: null, families: [], questions: [],
     paper: null, answers: null, model: null, lines, notes, claim: { sentence: null, began: null, proves: CLAIM.proves, doesNotProve: CLAIM.doesNotProve, footer: CLAIM.footer },
   });
   if (missing.length > 0) return empty("NO-EVIDENCE", `Missing from the folder: ${missing.join(", ")}. Nothing here is a finding against the run; the files are simply not in hand.`);
@@ -493,6 +505,7 @@ export async function verifyExam(root: string): Promise<ExamVerdict> {
   const paperPos = positionOf(paperProof!, paperFloor, paperAttestation.attestedAtMs, paperCeiling.ceiling);
   return {
     version: "exam-verdict/1",
+    form: "fused",
     verdict,
     exitCode: verdict === "ACCEPT" ? 0 : verdict === "REJECT" ? 1 : 2,
     reason: verdict === "REJECT" ? reason : verdict === "NO-EVIDENCE" ? undetermined : null,

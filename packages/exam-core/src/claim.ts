@@ -31,3 +31,19 @@ export const CLAIM = {
 } as const;
 
 export const CLAIM_PARAGRAPH = `${CLAIM.proves}\n\n${CLAIM.doesNotProve}`;
+
+/**
+ * The claim of the two-BitGraph sitting (enclave v11 onward, from
+ * 2026-10-19). There is no floor block: the lead is BitGraph A, the bind
+ * whose nonce made the questions, and its time is the attestation's own,
+ * worn with its root.
+ */
+export const CLAIM_2 = {
+  sentence: (aCounter: string | number) => `These exact questions could not have existed before ${bitgraphName(aCounter)} was bound.`,
+  /** The instant, with its root (CANON §3.6): the AWS Nitro attestation's signed time. */
+  bound: (aCounter: string | number, attestedAt: string) => `${bitgraphName(aCounter)} was bound at ${attestedAt}, by the AWS Nitro attestation's signed clock.`,
+  proves:
+    "Proves: every question is derived from BitGraph A's nonce, which the enclave drew and bound in one atomic action and nobody could see before A existed, so the exact questions did not exist before A, and no training set frozen before A was bound contains them; A's request named the bank, so the bank was fixed before that nonce; BitGraph B bound the answer sheet, which names the paper and A, at a later count in the same epoch; both proofs carry an AWS Nitro attestation of a published BitGraph enclave image; where answers/base-ceiling/ is in the folder, the answers existed by that Base block.",
+  doesNotProve: CLAIM.doesNotProve,
+  footer: CLAIM.footer,
+} as const;

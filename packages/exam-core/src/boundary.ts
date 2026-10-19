@@ -1,25 +1,28 @@
 // Copyright (c) Argento Computing Inc. All rights reserved. See LICENSE.
 
 /**
- * The exam's two positions on the chain, through the routes the site
- * already exposes. Nothing here is new to the enclave.
+ * The exam's two BitGraphs, through the one route the site exposes for
+ * making them (enclave v11 onward; Fuse and held positions are gone since v12):
  *
- *   open           POST /api/fuse/allocate       a held slot record (the nonce never leaves this process except inside slot.json),
- *                                                and the floor the enclave fixed for it: a Base block since enclave v10
- *   paper          the real core fuse(): allocate is answered with the HELD slot and NO floor, so the paper is
- *                  bitgraph-fuse/1 (the bare position commitment); everything else goes to the boundary
- *   answers        POST /api/commit              a recorded position, the sheet's digest, no attribution
- *   floor          Base floor (commit.slotFloor):     GET /api/proofs/floor-header, checked, into base-floor/
- *                  Ethereum floor (commit.slotAnchor): GET /api/proofs/anchors + /api/proofs/witness, both sides,
- *                  into ethereum-anchors/ (papers made before 2026-10-07)
+ *   bind     POST /api/commit    one atomic action inside the enclave: a fresh nonce at count N, the
+ *                                digest at N+1, signed and attested together. The nonce (commit.nonceB64)
+ *                                is revealed only in the proof, so nobody knew it before the BitGraph existed.
+ *     A      the sitting's request (exam-request/1), naming the bank by digest. A's nonce seeds the paper (seed.ts, exam/2).
+ *     B      the answer sheet, naming the paper's digest and A's proof hash; bound with `ceiling: true`, so the
+ *            host queues its proof hash for a Base ceiling (opt-in since 2026-10-18).
+ *
+ * Every proof that comes back is checked with bitgraph-verify's verifyAttested
+ * (signature, AWS Nitro attestation over the signed body, a published BitGraph
+ * enclave image, the atomic form) before it is written anywhere.
+ *
+ * The read routes below (floor headers, Ethereum anchors, ceilings) are the
+ * evidence an `exam export` adds beside a proof: the Base ceiling for every
+ * unit, and the floors of the fused folders made before 2026-10-18.
  */
 import { sha256 } from "@noble/hashes/sha256";
-import { builderFor, fuse, FuseError } from "@mikeargento/bitgraph";
-import type { FuseResult } from "@mikeargento/bitgraph";
-import { BASE_MAINNET_CHAIN_ID, BITGRAPH_CEILING_WRITER, checkFloorHeader, computeSlotCommitment, evmHexToBytes, onBaseSchedule, signedFloorOf as verifySignedFloorOf, verifyCeiling, verifyProofIntegrity } from "@mikeargento/bitgraph-verify";
-import type { BitGraphProof, CeilingSidecar, SignedFloor, SlotAllocation } from "@mikeargento/bitgraph-verify";
-import type { Bank } from "@mikeargento/exam-bank";
-import { b64, derivePaper, type DerivedPaper } from "./paper.js";
+import { BASE_MAINNET_CHAIN_ID, BITGRAPH_CEILING_WRITER, checkFloorHeader, computeProofHash, evmHexToBytes, onBaseSchedule, signedFloorOf as verifySignedFloorOf, verifyAttested, verifyCeiling } from "@mikeargento/bitgraph-verify";
+import type { BitGraphProof, CeilingSidecar, SignedFloor } from "@mikeargento/bitgraph-verify";
+import { b64 } from "./paper.js";
 import { blockTimeFromHeader, headerHash } from "./rlp.js";
 import { ANCHOR_DIR, BASE_FLOOR_DIR, CEILING_DIR, CEILING_FILE, FLOOR_HEADER_FILE, remove, writeBytes } from "./folder.js";
 import { join } from "node:path";
@@ -35,7 +38,7 @@ export interface Transport {
 }
 
 export class BoundaryError extends Error {
-  constructor(readonly code: "tee-restarting" | "refused" | "network" | "malformed" | "slot-expired", message: string, readonly status: number | null = null) {
+  constructor(readonly code: "tee-restarting" | "refused" | "network" | "malformed", message: string, readonly status: number | null = null) {
     super(message);
     this.name = "BoundaryError";
   }
@@ -60,90 +63,6 @@ async function call(t: Transport, path: string, init: { method: "GET" | "POST"; 
   let json: unknown = null;
   try { json = text.length > 0 ? JSON.parse(text) : null; } catch { json = text; }
   return { status: res.status, json };
-}
-
-const B64_32 = /^[A-Za-z0-9+/]{43}=$/;
-const B64_64 = /^[A-Za-z0-9+/]{86}==$/;
-
-export function isSlotRecord(x: unknown): x is SlotAllocation {
-  if (x === null || typeof x !== "object" || Array.isArray(x)) return false;
-  const s = x as Record<string, unknown>;
-  return s.version === "bitgraph/slot/1" && typeof s.nonceB64 === "string" && B64_32.test(s.nonceB64) && typeof s.counter === "string" && /^(0|[1-9][0-9]*)$/.test(s.counter)
-    && typeof s.epochId === "string" && typeof s.publicKeyB64 === "string" && typeof s.signatureB64 === "string" && B64_64.test(s.signatureB64) && s.chainId === CHAIN;
-}
-
-/** The Base floor an enclave v10 allocation names: the block it signs at commit as commit.slotFloor. */
-export interface BaseFloorMark {
-  chain: "base";
-  evmChainId: 8453;
-  blockNumber: number;
-  blockHash: string;
-  blockTimestamp: number;
-}
-
-/** The Ethereum floor anchor an enclave v9 allocation names: the one it signs at commit as commit.slotAnchor. */
-export interface AnchorMark {
-  counter: string;
-  blockNumber: number;
-  blockHash: string;
-}
-
-export function isBaseFloorMark(x: unknown): x is BaseFloorMark {
-  if (x === null || typeof x !== "object" || Array.isArray(x)) return false;
-  const a = x as Record<string, unknown>;
-  return a.chain === "base" && a.evmChainId === 8453
-    && typeof a.blockNumber === "number" && Number.isSafeInteger(a.blockNumber) && a.blockNumber > 0
-    && typeof a.blockHash === "string" && /^0x[0-9a-f]{64}$/.test(a.blockHash)
-    && typeof a.blockTimestamp === "number" && Number.isSafeInteger(a.blockTimestamp);
-}
-
-export function isAnchorMark(x: unknown): x is AnchorMark {
-  if (x === null || typeof x !== "object" || Array.isArray(x)) return false;
-  const a = x as Record<string, unknown>;
-  return typeof a.counter === "string" && /^(0|[1-9][0-9]*)$/.test(a.counter)
-    && typeof a.blockNumber === "number" && Number.isSafeInteger(a.blockNumber) && a.blockNumber >= 0
-    && typeof a.blockHash === "string" && /^0x[0-9a-f]{64}$/.test(a.blockHash);
-}
-
-export interface Opened {
-  slot: SlotAllocation;
-  /** The Base block the enclave fixed when it opened the position (enclave v10), or null. Unsigned here; the commit signs the same block as commit.slotFloor. */
-  floor: BaseFloorMark | null;
-  /** The Ethereum anchor an enclave v9 allocation names instead, or null. */
-  anchor: AnchorMark | null;
-}
-
-/**
- * 1. open. The signed slot record and the floor the allocation names. A
- * response naming two floors is refused: a proof has one.
- */
-export async function openPosition(t: Transport = {}): Promise<Opened> {
-  const r = await call(t, "/api/fuse/allocate", { method: "POST", body: {} });
-  const code = (r.json as { code?: unknown } | null)?.code;
-  if (r.status === 503 && code === "tee-restarting") throw new BoundaryError("tee-restarting", "the boundary is restarting or waiting for its floor; try again in a moment", 503);
-  if (r.status !== 200) throw new BoundaryError("refused", (r.json as { error?: string } | null)?.error ?? `allocation failed (${r.status})`, r.status);
-  const body = r.json as { slot?: unknown; floor?: unknown; anchor?: unknown } | null;
-  const slot = body?.slot;
-  if (!isSlotRecord(slot)) throw new BoundaryError("malformed", "the allocation response is not a slot record on bitgraph:main");
-  const floor = isBaseFloorMark(body?.floor) ? body.floor : null;
-  const anchor = isAnchorMark(body?.anchor) ? body.anchor : null;
-  if (floor !== null && anchor !== null) throw new BoundaryError("malformed", "the allocation names two floors (a Base block and an Ethereum anchor); a position has one");
-  return { slot, floor, anchor };
-}
-
-/** 1. open, the slot record alone. */
-export async function allocate(t: Transport = {}): Promise<SlotAllocation> {
-  return (await openPosition(t)).slot;
-}
-
-export interface Floor {
-  counter: string | null;
-  blockNumber: number;
-  blockHash: string;
-  /** Unix seconds from the witnessed header, or null when no witness could be had. */
-  time: number | null;
-  anchor: Record<string, unknown> | null;
-  witness: Record<string, unknown> | null;
 }
 
 /** The witness for one anchor block, checked by keccak before it is believed. */
@@ -184,16 +103,6 @@ export async function askSide(t: Transport, epochId: string, counter: string, si
   return { state, note: data?.bound?.note ?? "", anchor: null, witness: null };
 }
 
-/** The floor a HELD slot stands on: the last anchor before its counter, from the ledger, with its witness. */
-export async function floorOfSlot(t: Transport, slot: SlotAllocation): Promise<Floor | null> {
-  const side = await askSide(t, slot.epochId, slot.counter, "before");
-  if (side.anchor === null) return null;
-  const a = (side.anchor.commit as { anchor?: { blockNumber?: number; blockHash?: string }; counter?: string } | undefined);
-  if (!a?.anchor || typeof a.anchor.blockNumber !== "number" || typeof a.anchor.blockHash !== "string") return null;
-  const header = (side.witness?.headerRlpHex as string | undefined) ?? null;
-  return { counter: a.counter ?? null, blockNumber: a.anchor.blockNumber, blockHash: a.anchor.blockHash, time: header ? blockTimeFromHeader(header) : null, anchor: side.anchor, witness: side.witness };
-}
-
 /**
  * The floor a COMMITTED proof signs, whichever kind: a Base block
  * (commit.slotFloor, enclave v10) or an Ethereum anchor (commit.slotAnchor,
@@ -210,79 +119,79 @@ export function signedFloorOf(proof: BitGraphProof): ExamSignedFloor | null {
   return f === null ? null : { ...f, counter: f.anchorCounter ?? null };
 }
 
-export interface FusedUnderSlot {
-  slot: SlotAllocation;
-  commitment: Uint8Array;
-  proof: BitGraphProof;
-  fusedBytes: Uint8Array;
-  artifactDigestB64: string;
-  originDigestB64: string;
-  recovered: boolean;
-  frame: FuseResult["frame"];
+/** A proof as the ledger returns it: the bitgraph/1 body plus the proofHash the ledger adds. */
+export type LedgerProof = BitGraphProof & { proofHash?: string };
+
+export interface Bound {
+  proof: LedgerProof;
+  /** computeProofHash over the proof's frozen subset; equal to the ledger's proofHash when it carries one. */
+  proofHash: string;
+  /** commit.nonceB64 decoded: 32 bytes the enclave drew in the same action as the bind. */
+  nonce: Uint8Array;
+  /** The AWS Nitro attestation document's own time (ms), from verifyAttested. */
+  attestedAtMs: number | null;
+  /** The published enclave image the attestation names. */
+  image: { version: string; since: string } | null;
 }
 
-export interface FusedPaper extends DerivedPaper, FusedUnderSlot {}
+/** The proof's hash as the ledger keys it: computeProofHash over the body, never trusting a carried field. */
+export function proofHashOf(proof: LedgerProof): string {
+  const { proofHash: _carried, ...body } = proof;
+  return computeProofHash(body as BitGraphProof);
+}
 
 /**
- * Commit ANY bytes under a HELD slot through the core's own fuse(): the
- * transport's fetch answers the allocate call with the held record and
- * forwards everything else, so the four beats, the lost-response recovery,
- * the same-slot guard, the post-commit verifyFuse and the Frame are all
- * the core's. The exam's paper and the slate's image both go through here.
+ * Check a bind's proof in full against the bytes it names: verifyAttested
+ * (signature, attestation, published PCR0) plus the atomic form, which is what
+ * makes the nonce unknowable before the BitGraph existed. Throws on anything else.
  */
-export async function fuseUnderSlot(t: Transport, slot: SlotAllocation, bytes: Uint8Array, fusedFile: string): Promise<FusedUnderSlot> {
-  const b = bound(t);
-  const commitment = computeSlotCommitment(slot);
-  // The held slot is handed to the core's fuse() with NO floor, on purpose:
-  // the core then makes bitgraph-fuse/1 (producerCommitment with no floor),
-  // the bare position commitment the paper is derived from. The enclave still
-  // signs the floor it fixed at allocation into the proof (commit.slotFloor on
-  // v10), and the site accepts a floorless fuse/1 commit on a v10 position.
-  const held: typeof fetch = async (input, init) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-    if (url.endsWith("/api/fuse/allocate") && (init?.method ?? "GET") === "POST") {
-      return new Response(JSON.stringify({ slotId: slot.nonceB64, slot, chainId: CHAIN }), { status: 200, headers: { "Content-Type": "application/json" } });
-    }
-    return b.fetch(input, init);
-  };
-  let r: FuseResult;
-  try {
-    r = await fuse(builderFor("trailer/1", bytes), {
-      placement: "trailer/1",
-      original: bytes,
-      fusedFile,
-      keepFused: true,
-      transport: { baseUrl: b.baseUrl, fetch: held, timeoutMs: b.timeoutMs, ...(b.apiKey ? { apiKey: b.apiKey } : {}) },
-    });
-  } catch (err) {
-    if (err instanceof FuseError && err.code === "slot-unavailable") throw new BoundaryError("slot-expired", "the held position is no longer available (a slot lives 120 s); open again", 409);
-    if (err instanceof FuseError && err.code === "tee-restarting") throw new BoundaryError("tee-restarting", err.message, 503);
-    throw err;
-  }
-  if (r.fusedBytes === undefined || r.originDigestB64 === null) throw new BoundaryError("malformed", "fuse returned no fused bytes or origin digest");
-  if (r.proof.slotAllocation?.nonceB64 !== slot.nonceB64) throw new BoundaryError("malformed", "the proof is not under the held slot");
-  return { slot, commitment, proof: r.proof, fusedBytes: r.fusedBytes, artifactDigestB64: r.artifactDigestB64, originDigestB64: r.originDigestB64, recovered: r.recovered, frame: r.frame };
+export async function checkBound(proof: LedgerProof, bytes: Uint8Array): Promise<Bound> {
+  if (proof.commit?.atomic !== true) throw new BoundaryError("malformed", "the proof is not a bind (commit.atomic): its nonce was handed out before it was bound, so it seeds nothing");
+  const r = await verifyAttested({ proof, bytes });
+  if (!r.valid) throw new BoundaryError("malformed", `the returned proof does not verify: ${r.reason ?? "invalid"}`);
+  const proofHash = proofHashOf(proof);
+  if (proof.proofHash !== undefined && proof.proofHash !== proofHash) throw new BoundaryError("malformed", "the proof carries a proofHash that is not its own");
+  const nonce = new Uint8Array(Buffer.from(proof.commit.nonceB64, "base64"));
+  if (nonce.length !== 32) throw new BoundaryError("malformed", "the proof's nonce is not 32 bytes");
+  return { proof, proofHash, nonce, attestedAtMs: r.attestedAtMs, image: r.image };
 }
 
-/** 2, 3, 4 for the exam: derive the paper from the held slot's commitment and commit it under that slot. */
-export async function fusePaper(t: Transport, slot: SlotAllocation, bank: Bank, derived?: DerivedPaper): Promise<FusedPaper> {
-  const d = derived ?? derivePaper(computeSlotCommitment(slot), bank);
-  const f = await fuseUnderSlot(t, slot, d.bytes, "paper.fused.json");
-  return { ...d, ...f };
-}
-
-/** The answer sheet (or the bank): a recorded position, hash first, no fuse. */
-export async function record(t: Transport, bytes: Uint8Array): Promise<BitGraphProof> {
+/**
+ * Bind bytes as one BitGraph: only their SHA-256 leaves this machine. A lost
+ * answer is never retried blindly: the enclave may have bound it. With
+ * `readBack` (bytes unique to this sitting: the request, the sheet) the proof
+ * is read back by digest instead. `ceiling` asks the host to queue the proof
+ * for its Base ceiling.
+ */
+export async function bind(t: Transport, bytes: Uint8Array, opts: { readBack?: boolean; ceiling?: boolean } = {}): Promise<Bound> {
   const digestB64 = b64(sha256(bytes));
-  const r = await call(t, "/api/commit", { method: "POST", body: { digests: [{ digestB64, hashAlg: "sha256" }], chainId: CHAIN } });
-  const code = (r.json as { code?: unknown } | null)?.code;
-  if (r.status === 503 && code === "tee-restarting") throw new BoundaryError("tee-restarting", "the boundary is restarting or waiting for its floor; try again in a moment", 503);
-  if (r.status !== 200) throw new BoundaryError("refused", (r.json as { error?: string } | null)?.error ?? `commit refused (${r.status})`, r.status);
-  const proof = (Array.isArray(r.json) ? r.json[0] : (r.json as { proof?: unknown } | null)?.proof ?? r.json) as BitGraphProof | null;
-  if (!proof || typeof proof !== "object" || proof.artifact?.digestB64 !== digestB64) throw new BoundaryError("malformed", "the commit response does not carry a proof of these bytes");
-  const integrity = await verifyProofIntegrity({ proof });
-  if (!integrity.valid) throw new BoundaryError("malformed", `the returned proof does not verify: ${integrity.reason}`);
-  return proof;
+  let r: { status: number; json: unknown } | null = null;
+  let lost: string | null = null;
+  try {
+    r = await call(t, "/api/commit", { method: "POST", body: { digests: [{ digestB64, hashAlg: "sha256" }], chainId: CHAIN, ...(opts.ceiling ? { ceiling: true } : {}) } });
+  } catch (err) {
+    lost = err instanceof Error ? err.message : String(err);
+  }
+  if (r !== null) {
+    const code = (r.json as { code?: unknown } | null)?.code;
+    if (r.status === 503 && code === "tee-restarting") throw new BoundaryError("tee-restarting", "the enclave is restarting (a new epoch begins at 23:59 UTC); try again in a moment", 503);
+    if (r.status === 200) {
+      const j = r.json as { proofs?: unknown; proof?: unknown } | unknown[] | null;
+      const list = (Array.isArray(j) ? j : Array.isArray((j as { proofs?: unknown })?.proofs) ? (j as { proofs: unknown[] }).proofs : [(j as { proof?: unknown })?.proof ?? j]) as LedgerProof[];
+      const mine = list.find((p) => p !== null && typeof p === "object" && p.artifact?.digestB64 === digestB64);
+      if (mine) return checkBound(mine, bytes);
+      lost = "the commit response carries no proof of these bytes";
+    } else if (!opts.readBack || r.status < 500) {
+      // A 4xx is a refusal: nothing was bound. Only a 5xx or a lost answer may hide a bind.
+      throw new BoundaryError("refused", (r.json as { error?: string } | null)?.error ?? `bind refused (${r.status})`, r.status);
+    }
+  }
+  if (opts.readBack) {
+    const back = await call(t, `/api/proofs/${digestB64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`, { method: "GET" }).catch(() => null);
+    const proof = (back?.status === 200 ? (back.json as { proofs?: Array<{ proof?: LedgerProof }> } | null)?.proofs?.[0]?.proof : undefined) ?? null;
+    if (proof && proof.artifact?.digestB64 === digestB64) return checkBound(proof, bytes);
+  }
+  throw new BoundaryError("network", `the bind's answer was lost (${lost ?? `status ${r?.status}`}); it may have been bound, so it was not sent again`);
 }
 
 export interface AnchorFiles {

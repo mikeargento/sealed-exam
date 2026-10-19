@@ -1,0 +1,2 @@
+forged-answers-proof: B re-signed with a key made on a laptop: its signature and nonce record verify against the key it carries, but the AWS Nitro attestation is over another body.
+Expected: REJECT (answers)

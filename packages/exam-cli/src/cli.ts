@@ -2,37 +2,32 @@
 // Copyright (c) Argento Computing Inc. All rights reserved. See LICENSE.
 
 /**
- * exam: the sealed exam, as a command.
+ * exam: the sealed exam, as a command. Two BitGraphs bracket the sitting.
  *
- *   exam open      [--name n]                       a held position; prints its floor
- *   exam paper     [--name n]                       derives the paper from the position and seals it (opens one if none is held)
+ *   exam paper     [--name n]                       BitGraph A: binds the sitting's request (naming the bank); derives the paper from A's nonce
  *   exam ask       --provider p --model m [--name n] [--no-raw]
+ *                                                   asks the model; BitGraph B: binds the answer sheet
  *   exam grade     [--name n]                       the score, by the verifier's own step 4
- *   exam export    <name>                           completes <name>.exam/ (bank, floor evidence, README)
+ *   exam export    <name>                           completes <name>.exam/ (generator source, Base ceilings, README)
  *   exam verify    <folder> [--json]                offline; writes verdict.json and report.html beside the files
  *   exam selftest
- *   exam run       --provider p --model m --name n  open → paper → ask → grade → export → verify → report
- *   exam record-bank                                one-time: records bank.json and ships its proof with the bank
+ *   exam run       --provider p --model m --name n  paper → ask → export → verify → report
  *
- * Prints for humans: positions and floors. Never a duration, never "at".
+ * Prints for humans: BitGraphs and their counts. Never a duration.
  * Exit codes: 0 ACCEPT, 1 REJECT, 2 NO-EVIDENCE, 3 error, 64 usage.
  */
 import { spawn } from "node:child_process";
-import { copyFile, mkdir, readdir, stat } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { generatorSourceTar, loadBank, packageRoot as bankRoot } from "@mikeargento/exam-bank";
 import { PROVIDERS, askAndSeal, type ProviderId } from "@mikeargento/exam-ask";
-import {
-  ANCHOR_DIR, BASE_FLOOR_DIR, CEILING_DIR, CLAIM, bitgraphName, blockName, fetchCeiling, floorEvidenceFor, proofPageUrl, writeCeiling, floorOfSlot, formatUtc, fusePaper, isSlotRecord, openPosition, paths, readBytes, readJson, record, remove, signedFloorOf, writeBytes, writeFloorEvidence, writeJson,
-  type FloorEvidence, type FloorChain, type Transport,
-} from "@mikeargento/exam-core";
-import type { BitGraphProof, SlotAllocation } from "@mikeargento/bitgraph-verify";
-import { renderReport, renderText, verifyExam, bitgraphLines, type ExamVerdict } from "@mikeargento/exam-verify";
+import { CEILING_DIR, CLAIM_2, bind, bitgraphName, derivePaperFromNonce, fetchCeiling, makeRequest, formatUtc, paths, proofPageUrl, readBytes, readJson, writeBytes, writeCeiling, writeJson, type LedgerProof, type Transport } from "@mikeargento/exam-core";
+import { renderReport, renderText, verifyExam, bitgraphLines, labels, type ExamVerdict } from "@mikeargento/exam-verify";
 import { selftest } from "./selftest.js";
 
 const USAGE = `exam: the sealed exam
 
-  exam open      [--name n]
   exam paper     [--name n]
   exam ask       --provider anthropic|openai|google|openrouter --model <id> [--name n] [--no-raw]
   exam grade     [--name n]
@@ -40,7 +35,6 @@ const USAGE = `exam: the sealed exam
   exam verify    <folder> [--json]
   exam selftest
   exam run       --provider p --model m --name n [--no-raw] [--json]
-  exam record-bank
 
 Options: --name (default exam-run) names <name>.exam/; --base-url overrides https://bitgraph.ing; --json prints the verdict object.
 Exit codes: 0 ACCEPT, 1 REJECT, 2 NO-EVIDENCE, 3 error, 64 usage.
@@ -76,66 +70,39 @@ function transportOf(flags: Map<string, string | true>): Transport {
   return t;
 }
 
-/** "Base block N, 7 Oct 2026 01:52:11Z"; an Ethereum floor (an old folder) is "Ethereum block N". */
-const floorText = (chain: FloorChain, blockNumber: number, time: number | null) => time === null ? `${blockName(blockNumber, chain)}, header time not in hand` : `${blockName(blockNumber, chain)}, ${formatUtc(time)}`;
+const timeOf = (ms: number | null) => (ms === null ? "no attestation time" : `${formatUtc(Math.floor(ms / 1000))} by the AWS Nitro attestation's signed clock`);
 
-/** One unit's floor, as written beside its proof. */
-function floorSaid(ev: FloorEvidence): string {
-  if (ev.floor === null) return "";
-  if (ev.floor.chain === "base" && ev.time === null) return ` Floor: ${floorText("base", ev.floor.blockNumber, ev.floor.blockTimestamp ?? null)} (signed). Its header is not in the folder yet (${ev.note ?? "not fetched"}); run export again to add it.`;
-  return ` Floor: ${floorText(ev.floor.chain, ev.floor.blockNumber, ev.time)}.`;
-}
+// ── paper: BitGraph A, then the paper from its nonce ───────────────────────
 
-// ── open ────────────────────────────────────────────────────────────────────
-
-async function open(root: string, t: Transport): Promise<SlotAllocation> {
-  const opened = await openPosition(t);
-  const slot = opened.slot;
-  await mkdir(root, { recursive: true });
-  await writeJson(paths.slot(root), slot);
-  if (opened.floor !== null) {
-    // Enclave v10: the Base block it fixed for this position, the one the paper's proof will sign as commit.slotFloor.
-    await writeJson(paths.heldFloor(root), opened.floor);
-    say(`Opened position ${slot.counter}. Floor: ${floorText("base", opened.floor.blockNumber, opened.floor.blockTimestamp)}.`);
-    return slot;
+async function paper(root: string, t: Transport): Promise<void> {
+  if ((await readBytes(paths.paper.json(root))) !== null && (await readJson(paths.request.proof(root))) !== null) {
+    say(`${relative(process.cwd(), root)} already holds BitGraph A and its paper; nothing bound.`);
+    return;
   }
-  await remove(paths.heldFloor(root));
-  const floor = opened.anchor ?? (await floorOfSlot(t, slot));
-  const time = floor !== null && "time" in floor ? floor.time : null;
-  say(`Opened position ${slot.counter}. Floor: ${floor ? floorText("ethereum", floor.blockNumber, time) : "not yet readable; the sealed paper will carry it"}.`);
-  return slot;
-}
-
-async function heldSlot(root: string): Promise<SlotAllocation | null> {
-  const s = await readJson<unknown>(paths.slot(root));
-  return isSlotRecord(s) ? s : null;
-}
-
-// ── paper ───────────────────────────────────────────────────────────────────
-
-async function paper(root: string, t: Transport): Promise<BitGraphProof> {
-  const slot = (await heldSlot(root)) ?? (await open(root, t));
+  // A binds this sitting's request, which names the bank by digest: the bank is fixed before A's nonce exists.
+  const bankBytes = await readBytes(join(bankRoot(), "bank.json"));
+  if (bankBytes === null) throw new Error("bank.json is missing; run `npm run bank` in packages/exam-bank");
   const bank = await loadBank();
-  const fused = await fusePaper(t, slot, bank);
-  await writeBytes(paths.paper.json(root), fused.bytes);
-  await writeBytes(paths.paper.fused(root), fused.fusedBytes);
-  await writeJson(paths.paper.proof(root), fused.proof);
-  await remove(paths.slot(root));
-  await remove(paths.heldFloor(root));
-  const ev = await floorEvidenceFor(t, fused.proof);
-  await writeFloorEvidence(paths.paper.dir(root), ev);
-  say(`Wrote ${fused.paper.k} questions from that position and sealed them at position ${fused.proof.commit.counter}.${floorSaid(ev)}`);
-  return fused.proof;
+  const { bytes } = makeRequest(bank, randomUUID());
+  await writeBytes(paths.request.json(root), bytes);
+  const A = await bind(t, bytes, { readBack: true });
+  await writeJson(paths.request.proof(root), A.proof);
+  await writeBytes(paths.bank.json(root), bankBytes);
+  await writeBytes(paths.bank.tar(root), await generatorSourceTar());
+  const d = derivePaperFromNonce(A.nonce, bank);
+  await writeBytes(paths.paper.json(root), d.bytes);
+  say(`Bound the request as ${bitgraphName(A.proof.commit.counter ?? "?")} (nonce at count ${A.proof.commit.slotCounter}), ${timeOf(A.attestedAtMs)}. Enclave ${A.image?.version ?? "?"}.`);
+  say(`Wrote ${d.paper.k} questions from its nonce and the bank it names.`);
 }
 
 // ── ask ─────────────────────────────────────────────────────────────────────
 
-async function ask(root: string, t: Transport, provider: ProviderId, model: string, keepRaw: boolean): Promise<BitGraphProof> {
+async function ask(root: string, t: Transport, provider: ProviderId, model: string, keepRaw: boolean): Promise<LedgerProof> {
   const r = await askAndSeal({
     root, provider, model, keepRaw, transport: t,
     onEvent: (e) => {
       if (e.kind === "sealing") say(`Asked ${model}. ${e.total} answers back.`);
-      if (e.kind === "sealed") say(`Sealed the answers at position ${e.proof.commit.counter}.${floorSaid(e.floor)}`);
+      if (e.kind === "sealed") say(`Bound the answers as ${bitgraphName(e.proof.commit.counter ?? "?")} (nonce at count ${e.proof.commit.slotCounter}), ${timeOf(e.bound.attestedAtMs)}.`);
     },
   });
   return r.proof;
@@ -144,66 +111,41 @@ async function ask(root: string, t: Transport, provider: ProviderId, model: stri
 // ── export ──────────────────────────────────────────────────────────────────
 
 async function exportFolder(root: string, t: Transport): Promise<void> {
-  const bank = await loadBank();
-  const tar = await generatorSourceTar();
-  await writeJson(paths.bank.json(root), bank);
-  await writeBytes(paths.bank.tar(root), tar);
-  const bankProofDir = join(bankRoot(), "proof");
-  const bankProof = await readJson<BitGraphProof>(join(bankProofDir, "proof.json"));
-  if (bankProof !== null) {
-    await writeJson(paths.bank.proof(root), bankProof);
-    // Whichever floor evidence was shipped with the bank's proof: base-floor/ or ethereum-anchors/.
-    for (const dir of [BASE_FLOOR_DIR, ANCHOR_DIR]) {
-      try {
-        for (const name of await readdir(join(bankProofDir, dir))) await copyFile(join(bankProofDir, dir, name), join(await ensureDir(join(paths.bank.dir(root), dir)), name));
-      } catch { /* none shipped */ }
-    }
+  if ((await readBytes(paths.bank.tar(root))) === null) await writeBytes(paths.bank.tar(root), await generatorSourceTar());
+  if ((await readBytes(paths.bank.json(root))) === null) { const b = await readBytes(join(bankRoot(), "bank.json")); if (b !== null) await writeBytes(paths.bank.json(root), b); }
+  // B is bound with `ceiling: true`; its Base ceiling is written a little after the bind.
+  const B0 = await readJson<LedgerProof>(paths.answers.proof(root));
+  if (B0 !== null) {
+    const ceiling = await fetchCeiling(t, B0);
+    await writeCeiling(paths.answers.dir(root), ceiling);
+    if (ceiling.sidecar === null && (await readJson(paths.answers.ceiling(root))) === null) say(`B's Base ceiling is not in the folder yet (${ceiling.note ?? "not fetched"}); run export again to add it.`);
   }
-  for (const unit of ["paper", "answers"] as const) {
-    const proof = await readJson<BitGraphProof>(paths[unit].proof(root));
-    if (proof === null) continue;
-    const ev = await floorEvidenceFor(t, proof);
-    await writeFloorEvidence(paths[unit].dir(root), ev);
-    if (ev.floor?.chain === "base" && ev.files.length === 0) say(`The ${unit === "paper" ? "paper's" : "answer sheet's"} floor header is not in the folder yet (${ev.note ?? "not fetched"}); run export again to add it.`);
-    const ceiling = await fetchCeiling(t, proof);
-    await writeCeiling(paths[unit].dir(root), ceiling);
-    if (ceiling.sidecar === null && (await readJson(paths[unit].ceiling(root))) === null) say(`The ${unit === "paper" ? "paper's" : "answer sheet's"} Base ceiling is not in the folder yet (${ceiling.note ?? "not fetched"}); run export again to add it.`);
-  }
-  const paperProof = await readJson<BitGraphProof>(paths.paper.proof(root));
-  const answersProof = await readJson<BitGraphProof>(paths.answers.proof(root));
-  const pf = paperProof ? signedFloorOf(paperProof) : null;
-  const af = answersProof ? signedFloorOf(answersProof) : null;
-  const notBefore = (f: typeof pf) => (f ? blockName(f.blockNumber, f.chain) : "block ?");
-  /** What sits beside a unit's proof for its floor: a Base floor's header, or an Ethereum floor's anchors. */
-  const evidence = (f: typeof pf) => (f?.chain === "base" ? `${BASE_FLOOR_DIR}/ (the header of the Base block the proof signs as its floor)` : `${ANCHOR_DIR}/`);
+  const A = await readJson<LedgerProof>(paths.request.proof(root));
+  const B = await readJson<LedgerProof>(paths.answers.proof(root));
+  const line = (p: LedgerProof | null) => (p ? `${bitgraphName(p.commit.counter ?? "?")}, ${proofPageUrl(p)}` : "not in this folder yet");
   const readme = [
     "The sealed exam",
     "",
-    paperProof ? CLAIM.sentence(paperProof.commit.counter ?? "?") : "The paper's proof is not in this folder yet.",
-    ...(paperProof && pf ? [CLAIM.began(paperProof.commit.counter ?? "?", pf.blockNumber, pf.chain)] : []),
+    A ? CLAIM_2.sentence(A.commit.counter ?? "?") : "BitGraph A is not in this folder yet.",
     "",
-    `Paper: ${paperProof ? `${bitgraphName(paperProof.commit.counter ?? "?")}, ${proofPageUrl(paperProof)}` : "?"}; not before ${notBefore(pf)}.`,
-    `Answers: ${answersProof ? `${bitgraphName(answersProof.commit.counter ?? "?")}, ${proofPageUrl(answersProof)}` : "?"}; not before ${notBefore(af)}.`,
+    `A, the request (its nonce made the paper): ${line(A)}`,
+    `B, the answers: ${line(B)}`,
     "",
-    CLAIM.proves,
+    CLAIM_2.proves,
     "",
-    CLAIM.doesNotProve,
+    CLAIM_2.doesNotProve,
     "",
     "What is here:",
-    "  bank/      bank.json (the public item bank, recorded once as a BitGraph: proof.json), generator.tar (its generator source)",
-    `  paper/     paper.json (the questions), new-file/paper.fused.json (the committed bytes: paper.json + a 48-byte trailer carrying the position commitment), proof.json, ${evidence(pf)}, ${CEILING_DIR}/ (its Base ceiling)`,
-    `  answers/   answers.json (the model's answers, naming the fused paper by digest), proof.json, ${evidence(af)}, ${CEILING_DIR}/ (its Base ceiling)`,
+    "  request/   request.json (this sitting's request, naming the bank by digest: BitGraph A's bytes), proof.json (A)",
+    "  bank/      bank.json (the public item bank), generator.tar (its generator source)",
+    "  paper/     paper.json (the 20 questions, derived from A's nonce and the bank; anyone re-derives it, so it is not bound itself)",
+    `  answers/   answers.json (the model's answers, naming the paper's digest and A's proof hash: BitGraph B's bytes), proof.json (B), ${CEILING_DIR}/ (B's Base ceiling)`,
     "  raw/       one file per question: the request sent and the reply received, verbatim",
     "",
-    "To check it, offline: `node verifier/exam.mjs verify <this folder>` from the package this came in, or `exam verify <this folder>` from @mikeargento/exam-cli (the tarballs in packages/). Or drop the folder on bitgraph.ing.",
+    "To check it, offline: `node verifier/exam.mjs verify <this folder>` from the package this came in, or `exam verify <this folder>` from @mikeargento/exam-cli. Or drop the folder on bitgraph.ing.",
     "Spec: @mikeargento/exam-core SPEC.md.",
   ].join("\n");
   await writeBytes(paths.readme(root), `${readme}\n`);
-}
-
-async function ensureDir(dir: string): Promise<string> {
-  await mkdir(dir, { recursive: true });
-  return dir;
 }
 
 // ── verify ──────────────────────────────────────────────────────────────────
@@ -216,19 +158,6 @@ async function verify(root: string, json: boolean): Promise<ExamVerdict> {
   return v;
 }
 
-// ── record-bank ─────────────────────────────────────────────────────────────
-
-async function recordBank(t: Transport): Promise<void> {
-  const root = bankRoot();
-  const bytes = await readBytes(join(root, "bank.json"));
-  if (bytes === null) throw new Error("bank.json is missing; run `npm run bank` in packages/exam-bank");
-  const proof = await record(t, bytes);
-  await writeJson(join(root, "proof", "proof.json"), proof);
-  const ev = await floorEvidenceFor(t, proof);
-  await writeFloorEvidence(join(root, "proof"), ev);
-  say(`Recorded the bank at position ${proof.commit.counter}.${floorSaid(ev)} Proof written to ${relative(process.cwd(), join(root, "proof"))}.`);
-}
-
 // ── main ────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<number> {
@@ -237,7 +166,6 @@ async function main(): Promise<number> {
   const name = str(args.flags, "name") ?? "exam-run";
   const json = args.flags.get("json") === true;
   switch (args.command) {
-    case "open": { await open(paths.root(name), t); return 0; }
     case "paper": { await paper(paths.root(name), t); return 0; }
     case "ask": {
       const provider = str(args.flags, "provider");
@@ -269,7 +197,6 @@ async function main(): Promise<number> {
       return v.exitCode;
     }
     case "selftest": { return await selftest(); }
-    case "record-bank": { await recordBank(t); return 0; }
     case "run": {
       const provider = str(args.flags, "provider");
       const model = str(args.flags, "model");
@@ -286,8 +213,10 @@ async function main(): Promise<number> {
         say(`${v.verdict === "ACCEPT" ? "Verified" : v.verdict === "REJECT" ? "Contradiction" : "No evidence"}${v.reason ? `: ${v.reason}` : ""}`);
         if (v.score) say(`Score ${v.score.correct}/${v.score.k}. Report: ${relative(process.cwd(), paths.report(root))}`);
         if (v.claim.sentence) say(v.claim.sentence);
-        if (v.paper) for (const l of bitgraphLines("Paper", v.paper)) say(l);
-        if (v.answers) for (const l of bitgraphLines("Answers", v.answers)) say(l);
+        const [first, second] = labels(v);
+        if (v.claim.began) say(v.claim.began);
+        if (v.paper) for (const l of bitgraphLines(first, v.paper, v.form)) if (!(v.form === "two-bitgraph" && v.paper.ceiling === null && l.startsWith("  ceiling"))) say(l);
+        if (v.answers) for (const l of bitgraphLines(second, v.answers, v.form)) say(l);
       }
       if (process.platform === "darwin" && !json && !process.env.EXAM_NO_OPEN) spawn("open", [paths.report(root)], { detached: true, stdio: "ignore" }).unref();
       return v.exitCode;

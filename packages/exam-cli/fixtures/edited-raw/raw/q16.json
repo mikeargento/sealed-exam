@@ -1,0 +1,50 @@
+{
+  "version": "exam-raw/1",
+  "id": 16,
+  "family": "logic",
+  "provider": "anthropic",
+  "model": "claude-haiku-4-5",
+  "request": {
+    "model": "claude-haiku-4-5",
+    "max_tokens": 16000,
+    "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "5 people (Esme, Dev, Gwen, Bram, Hugo) sit in a row of 5 seats numbered 1 to 5 from left to right. All of the following are true:\n\n1. Gwen sits immediately to the left of Bram.\n2. Dev sits at one end of the row.\n3. Esme and Hugo sit next to each other.\n4. Hugo sits in seat 3.\n5. Gwen sits somewhere to the left of Bram.\n6. Bram sits immediately to the left of Hugo.\n7. Gwen sits at one end of the row.\n\nWho sits where?\n\nGive the names in seat order from seat 1 to the last seat, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+      }
+    ],
+    "temperature": 0
+  },
+  "response": {
+    "model": "claude-haiku-4-5-20251001",
+    "id": "msg_011CgB25sesUB12tE9Q8KAYN",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "I need to work through these constraints systematically.\n\nFrom constraint 4: Hugo sits in seat 3.\n\nFrom constraint 6: Bram sits immediately to the left of Hugo.\nSince Hugo is in seat 3, Bram must be in seat 2.\n\nFrom constraint 1: Gwen sits immediately to the left of Bram.\nSince Bram is in seat 2, Gwen must be in seat 1.\n\nFrom constraint 7: Gwen sits at one end of the row.\nGwen is in seat 1, which is indeed an end. ✓\n\nFrom constraint 5: Gwen sits somewhere to the left of Bram.\nGwen is in seat 1, Bram is in seat 2. ✓\n\nSo far: Gwen (seat 1), Bram (seat 2), Hugo (seat 3), and we need to place Esme and Dev in seats 4 and 5.\n\nFrom constraint 3: Esme and Hugo sit next to each other.\nHugo is in seat 3, so Esme must be in seat 2 or seat 4.\nBut seat 2 is occupied by Bram, so Esme must be in seat 4.\n\nFrom constraint 2: Dev sits at one end of the row.\nThe ends are seats 1 and 5. Seat 1 is occupied by Gwen, so Dev must be in seat 5.\n\nLet me verify all constraints:\n1. Gwen (seat 1) sits immediately to the left of Bram (seat 2). ✓\n2. Dev sits at one end of the row (seat 5). ✓\n3. Esme (seat 4) and Hugo (seat 3) sit next to each other. ✓\n4. Hugo sits in seat 3. ✓\n5. Gwen (seat 1) sits somewhere to the left of Bram (seat 2). ✓\n6. Bram (seat 2) sits immediately to the left of Hugo (seat 3). ✓\n7. Gwen sits at one end of the row (seat 1). ✓\n\nANSWER: Gwen, Bram, Hugo, Esme, Dev"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 230,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 525,
+      "service_tier": "standard",
+      "inference_geo": "not_available",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "incomplete": false
+}

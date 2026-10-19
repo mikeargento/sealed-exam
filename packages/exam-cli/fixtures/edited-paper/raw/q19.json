@@ -1,30 +1,30 @@
 {
   "version": "exam-raw/1",
   "id": 19,
-  "family": "order",
+  "family": "spec",
   "provider": "anthropic",
-  "model": "claude-haiku-4-5-20251001",
+  "model": "claude-haiku-4-5",
   "request": {
-    "model": "claude-haiku-4-5-20251001",
+    "model": "claude-haiku-4-5",
     "max_tokens": 16000,
     "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
     "messages": [
       {
         "role": "user",
-        "content": "Facts:\n\nThe Fir crate weighs 2,418 kg.\nThe Dogwood crate weighs 83,766 kg.\nThe Ginkgo crate weighs 28,564 kg.\nThe Ivy crate weighs 66,430 kg.\nThe Alder crate weighs 36,873 kg.\nThe Cedar crate weighs 12,774 kg.\nThe Elm crate weighs 92,601 kg.\n\nList the 7 labels from the heaviest crate to the lightest.\n\nGive the labels only, in the requested order, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "Write a JavaScript function f(xs), where xs is an array of integers, that returns an integer computed as follows:\n\n1. Keep only the elements divisible by 5.\n2. Leave the kept elements unchanged.\n3. Return the sum of the resulting elements (0 if there are none).\n\nReply with only the function, in a single ```js code block. Name it f, take one parameter xs, use no libraries, and write no import, require or export statements."
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011Cfn8hYfECP7F3WCgYNSYT",
+    "id": "msg_011CgB269qT2D42xyDWqU4yQ",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I need to order the crates from heaviest to lightest by comparing their weights.\n\nLet me list the weights:\n- Fir: 2,418 kg\n- Dogwood: 83,766 kg\n- Ginkgo: 28,564 kg\n- Ivy: 66,430 kg\n- Alder: 36,873 kg\n- Cedar: 12,774 kg\n- Elm: 92,601 kg\n\nNow I'll order them from heaviest to lightest:\n1. Elm: 92,601 kg (heaviest)\n2. Dogwood: 83,766 kg\n3. Ivy: 66,430 kg\n4. Alder: 36,873 kg\n5. Ginkgo: 28,564 kg\n6. Cedar: 12,774 kg\n7. Fir: 2,418 kg (lightest)\n\nANSWER: Elm, Dogwood, Ivy, Alder, Ginkgo, Cedar, Fir"
+        "text": "```js\nfunction f(xs) {\n  return xs.filter(x => x % 5 === 0).reduce((sum, x) => sum + x, 0);\n}\n```"
       }
     ],
     "container": null,
@@ -32,16 +32,17 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 202,
+      "input_tokens": 133,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 246,
+      "output_tokens": 48,
       "service_tier": "standard",
-      "inference_geo": "not_available"
+      "inference_geo": "not_available",
+      "speed": "standard"
     },
     "diagnostics": null
   },

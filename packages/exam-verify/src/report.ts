@@ -58,16 +58,17 @@ details pre { white-space: pre-wrap; background: #fff; border: 1px solid #000; p
 `;
 
 /** One BitGraph as its proof page reads: name (linked to that page), floor, recorded, ceiling. */
-function bitgraphBlock(unit: string, p: PositionReport): string {
+function bitgraphBlock(unit: string, p: PositionReport, form: ExamVerdict["form"]): string {
   const floor = p.floor === null ? "no floor in hand" : `after ${blockLink(p.floor, "mono")}, ${timeOf(p.floor)}`;
+  const bound = `nonce at count <span class="mono">${esc(p.slotCounter ?? "?")}</span>, digest at <span class="mono">${esc(p.counter)}</span>, one atomic action`;
   const recorded = p.recordedAtMs !== null ? `${esc(formatUtc(Math.floor(p.recordedAtMs / 1000)))}, the AWS Nitro attestation's time` : "no validated attestation time";
   const ceiling = p.ceiling !== null ? `by ${ceilingLink(p.ceiling)}, header time ${esc(formatUtc(p.ceiling.time))}` : "not in this folder";
   return [
     `<div class="bitgraph">`,
     `<p class="name"><a href="${esc(p.proofUrl)}">${esc(p.bitgraph)}</a> <span class="unit">${esc(unit)}</span></p>`,
-    `<div class="row"><span class="k">Floor</span><span>${floor}</span></div>`,
+    form === "two-bitgraph" ? `<div class="row"><span class="k">Bound</span><span>${bound}</span></div>` : `<div class="row"><span class="k">Floor</span><span>${floor}</span></div>`,
     `<div class="row"><span class="k">Recorded</span><span>${recorded}</span></div>`,
-    `<div class="row"><span class="k">Ceiling</span><span>${ceiling}</span></div>`,
+    form === "two-bitgraph" && p.ceiling === null && unit.startsWith("A") ? "" : `<div class="row"><span class="k">Ceiling</span><span>${ceiling}</span></div>`,
     `</div>`,
   ].join("");
 }
@@ -86,12 +87,14 @@ export function renderReport(v: ExamVerdict): string {
   if (v.claim.sentence && v.paper) {
     const p = v.paper;
     parts.push(`<p class="sentence">${esc(v.claim.sentence).replace(esc(p.bitgraph), `<a href="${esc(p.proofUrl)}">${esc(p.bitgraph)}</a>`)}</p>`);
-    if (p.floor) parts.push(`<p>It began after ${blockLink(p.floor)}${p.floor.time !== null ? `, ${esc(formatUtc(p.floor.time))}` : ""}.</p>`);
+    if (v.form === "two-bitgraph" && v.claim.began) parts.push(`<p>${esc(v.claim.began)}</p>`);
+    else if (p.floor) parts.push(`<p>It began after ${blockLink(p.floor)}${p.floor.time !== null ? `, ${esc(formatUtc(p.floor.time))}` : ""}.</p>`);
   }
   if (v.paper || v.answers) {
     parts.push(`<div class="section"><h2>The two BitGraphs</h2>`);
-    if (v.paper) parts.push(bitgraphBlock("the paper", v.paper));
-    if (v.answers) parts.push(bitgraphBlock("the answers", v.answers));
+    const two = v.form === "two-bitgraph";
+    if (v.paper) parts.push(bitgraphBlock(two ? "A: the request; its nonce made the paper" : "the paper", v.paper, v.form));
+    if (v.answers) parts.push(bitgraphBlock(two ? "B: the answers" : "the answers", v.answers, v.form));
     parts.push(`</div>`);
   }
   if (v.model) {

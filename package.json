@@ -2,7 +2,7 @@
   "name": "sealed-exam",
   "private": true,
   "type": "module",
-  "description": "A paper that could not have existed before a public block: the sealed exam, its six sittings, and the offline verifier.",
+  "description": "A paper that could not have existed before a BitGraph: the sealed exam, its sittings, and the offline verifier.",
   "license": "SEE LICENSE IN LICENSE.txt",
   "workspaces": ["packages/*", "verifier"],
   "engines": { "node": ">=22.13" },

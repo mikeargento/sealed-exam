@@ -1,1 +1,2 @@
-honest: a real run (claude-haiku-4-5, enclave v10, Base floor), untouched. Expected: ACCEPT
+honest: a real sitting (claude-haiku-4-5, enclave v13, BitGraph #102 then #104), untouched.
+Expected: ACCEPT

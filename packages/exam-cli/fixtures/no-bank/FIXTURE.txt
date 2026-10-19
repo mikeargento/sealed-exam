@@ -1,1 +1,2 @@
-no-bank: the folder without bank/. Expected: NO-EVIDENCE
+no-bank: the folder without bank/ (the bank A's request names).
+Expected: NO-EVIDENCE

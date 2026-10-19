@@ -1,30 +1,30 @@
 {
   "version": "exam-raw/1",
   "id": 15,
-  "family": "spec",
+  "family": "logic",
   "provider": "anthropic",
-  "model": "claude-haiku-4-5-20251001",
+  "model": "claude-haiku-4-5",
   "request": {
-    "model": "claude-haiku-4-5-20251001",
+    "model": "claude-haiku-4-5",
     "max_tokens": 16000,
     "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
     "messages": [
       {
         "role": "user",
-        "content": "Write a JavaScript function f(xs), where xs is an array of integers, that returns an integer computed as follows:\n\n1. Keep only the even elements (0 counts as even; negatives count by their value).\n2. Replace each kept element x with x * x.\n3. Return the largest resulting element, or 1 if there are none.\n\nReply with only the function, in a single ```js code block. Name it f, take one parameter xs, use no libraries, and write no import, require or export statements."
+        "content": "5 people (Gwen, Esme, Ada, Cleo, Hugo) sit in a row of 5 seats numbered 1 to 5 from left to right. All of the following are true:\n\n1. Esme sits in seat 5.\n2. Ada does not sit in seat 5.\n3. There are exactly 1 seat between Hugo and Ada.\n4. There are exactly 0 seats between Cleo and Hugo.\n5. Cleo sits somewhere to the left of Esme.\n6. Esme and Hugo sit next to each other.\n7. Esme and Gwen do not sit next to each other.\n\nWho sits where?\n\nGive the names in seat order from seat 1 to the last seat, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011Cfn7YKqwMsVAsayHzPKQ8",
+    "id": "msg_011CgB25rJGU9CHGFeC1pEU2",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "```js\nfunction f(xs) {\n  const evens = xs.filter(x => x % 2 === 0);\n  if (evens.length === 0) return 1;\n  return Math.max(...evens.map(x => x * x));\n}\n```"
+        "text": "I'll work through this step-by-step using the constraints.\n\nFrom constraint 1: Esme sits in seat 5.\n\nFrom constraint 6: Esme and Hugo sit next to each other.\nSince Esme is in seat 5, Hugo must be in seat 4.\n\nFrom constraint 4: There are exactly 0 seats between Cleo and Hugo.\nThis means Cleo and Hugo sit next to each other. Since Hugo is in seat 4, Cleo must be in seat 3 or seat 5.\nBut seat 5 is Esme, so Cleo must be in seat 3.\n\nFrom constraint 5: Cleo sits somewhere to the left of Esme.\nCleo is in seat 3, Esme is in seat 5. ✓ This checks out.\n\nFrom constraint 3: There are exactly 1 seat between Hugo and Ada.\nHugo is in seat 4. Exactly 1 seat between them means Ada is 2 seats away.\nSo Ada is in seat 2 or seat 6. Since there are only 5 seats, Ada must be in seat 2.\n\nFrom constraint 2: Ada does not sit in seat 5.\nAda is in seat 2. ✓ This checks out.\n\nNow we have:\n- Seat 1: ?\n- Seat 2: Ada\n- Seat 3: Cleo\n- Seat 4: Hugo\n- Seat 5: Esme\n\nThe remaining person is Gwen, so Gwen sits in seat 1.\n\nFrom constraint 7: Esme and Gwen do not sit next to each other.\nGwen is in seat 1, Esme is in seat 5. They are not adjacent. ✓ This checks out.\n\nLet me verify all constraints:\n1. Esme in seat 5 ✓\n2. Ada not in seat 5 (Ada in seat 2) ✓\n3. Exactly 1 seat between Hugo (seat 4) and Ada (seat 2) - seats between are 3, so 1 seat ✓\n4. Exactly 0 seats between Cleo (seat 3) and Hugo (seat 4) - they're adjacent ✓\n5. Cleo (seat 3) left of Esme (seat 5) ✓\n6. Esme (seat 5) and Hugo (seat 4) next to each other ✓\n7. Esme (seat 5) and Gwen (seat 1) not next to each other ✓\n\nANSWER: Gwen, Ada, Cleo, Hugo, Esme"
       }
     ],
     "container": null,
@@ -32,16 +32,17 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 146,
+      "input_tokens": 238,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 71,
+      "output_tokens": 626,
       "service_tier": "standard",
-      "inference_geo": "not_available"
+      "inference_geo": "not_available",
+      "speed": "standard"
     },
     "diagnostics": null
   },

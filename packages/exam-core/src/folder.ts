@@ -1,30 +1,27 @@
 // Copyright (c) Argento Computing Inc. All rights reserved. See LICENSE.
 
 /**
- * The run folder, `<name>.exam/`. Three export units in the shape the
- * bitgraph.ing drop zone already reads (a directory holding proof.json, the
- * artifact beside it, a fused recording's new bytes under new-file/, and the
- * floor's evidence), plus the raw replies and a README.
+ * The run folder, `<name>.exam/`. Two BitGraphs and what lies between them,
+ * each unit a directory in the shape the bitgraph.ing drop zone reads (the
+ * artifact beside its proof.json):
  *
- * The floor's evidence follows the floor the proof signs. A Base floor
- * (commit.slotFloor, enclave v10, from 2026-10-07): base-floor/floor-header.json,
- * the block's header (bitgraph-floor-header/1). An Ethereum floor
- * (commit.slotAnchor, enclave v7 to v9, papers made before then):
- * ethereum-anchors/, the anchor proofs and their witnesses.
- *
- *   bank/      bank.json (recorded), generator.tar, proof.json, base-floor/ or ethereum-anchors/
- *   paper/     paper.json (the origin), new-file/paper.fused.json (committed), proof.json, base-floor/ or ethereum-anchors/, base-ceiling/
- *   answers/   answers.json (committed), proof.json, base-floor/ or ethereum-anchors/, base-ceiling/
- *
- * base-ceiling/ceiling.json is the unit's Base ceiling (bitgraph-ceiling/1, the
- * file the proof page downloads): the Base block whose transaction carries the
- * record. It is written some seconds after the commit, so a folder exported at
- * once may not have it yet; `exam export` again adds it (2026-10-07).
- *
+ *   request/   request.json (BitGraph A's bytes: exam-request/1, naming the bank by digest), proof.json (A)
+ *   bank/      bank.json, generator.tar (the source its digest covers)
+ *   paper/     paper.json: exam-paper/2, derived from A's nonce and the bank; not bound itself (anyone re-derives it)
+ *   answers/   answers.json (BitGraph B's bytes: names the paper's digest and A's proof hash), proof.json (B),
+ *              base-ceiling/ceiling.json when written
  *   raw/       q01.json … one file per question, digests named in answers.json
- *   README.txt the claim boundary and the two floors
- *   slot.json  a held, unspent position; deleted the moment it is spent
- *   floor.json the Base floor the allocation named for that position; deleted with slot.json
+ *   README.txt the claim boundary
+ *
+ * base-ceiling/ceiling.json is B's Base ceiling (bitgraph-ceiling/1, the file
+ * the proof page downloads): the Base block whose transaction carries the
+ * record. B is bound with `ceiling: true`, so the host queues it for Base; it is
+ * written a little after the bind, and `exam export` again adds it.
+ *
+ * Folders made before 2026-10-18 are the fused form: paper/ holds
+ * new-file/paper.fused.json and the paper's own proof.json, and each unit's
+ * floor evidence sits beside its proof (base-floor/ or ethereum-anchors/).
+ * They verify as they did; nothing new is written in that form.
  */
 import { statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -43,10 +40,14 @@ export const paths = {
   /** `<name>.exam`, or the path itself when it names a directory that already exists (a fixture, a folder someone was handed). */
   root: (name: string): string => (name.endsWith(FOLDER_SUFFIX) || isDir(name) ? resolve(name) : resolve(`${name}${FOLDER_SUFFIX}`)),
   readme: (root: string) => join(root, "README.txt"),
-  slot: (root: string) => join(root, "slot.json"),
-  heldFloor: (root: string) => join(root, "floor.json"),
   report: (root: string) => join(root, "report.html"),
   verdict: (root: string) => join(root, "verdict.json"),
+  request: {
+    dir: (root: string) => join(root, "request"),
+    json: (root: string) => join(root, "request", "request.json"),
+    proof: (root: string) => join(root, "request", "proof.json"),
+    ceiling: (root: string) => join(root, "request", CEILING_DIR, CEILING_FILE),
+  },
   bank: {
     dir: (root: string) => join(root, "bank"),
     json: (root: string) => join(root, "bank", "bank.json"),
@@ -54,6 +55,7 @@ export const paths = {
     proof: (root: string) => join(root, "bank", "proof.json"),
     anchors: (root: string) => join(root, "bank", ANCHOR_DIR),
     baseFloor: (root: string) => join(root, "bank", BASE_FLOOR_DIR),
+    ceiling: (root: string) => join(root, "bank", CEILING_DIR, CEILING_FILE),
   },
   paper: {
     dir: (root: string) => join(root, "paper"),

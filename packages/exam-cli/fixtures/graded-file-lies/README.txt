@@ -1,20 +1,20 @@
 The sealed exam
 
-These exact questions could not have existed before BitGraph #89 began.
-BitGraph #89 began after Base block 52275957.
+These exact questions could not have existed before BitGraph #102 was bound.
 
-Paper: BitGraph #89, https://bitgraph.ing/proof/MRvhK9BZXO8CQbaF61HgEdfvmrfMOqZWiEr5mIzNeRw; not before Base block 52275957.
-Answers: BitGraph #91, https://bitgraph.ing/proof/qV7vXJUoJQj1UIGcIaNm5kw8d6J03xxa8HKIZX-Iw7o; not before Base block 52275967.
+A, the request (its nonce made the paper): BitGraph #102, https://bitgraph.ing/proof/G_pjZcvmt1vFvpnryeLOz1oU-oh4YbtidaJZetxDaqk
+B, the answers: BitGraph #104, https://bitgraph.ing/proof/DMtRKRoPudd_-dUuNwlLichD7_rTjN2ydXsGsjAthpI
 
-Proves: the exact question instances were derived from the position commitment, a value that did not exist until the enclave opened the paper's position, so the questions did not exist before that position; the position opened after its floor block, so they were not in any training set frozen before that block; the paper's digest spent that position; the answer sheet names the paper and sits at a later position on the same chain; where a unit's base-ceiling/ is in the folder, it existed by that Base block.
+Proves: every question is derived from BitGraph A's nonce, which the enclave drew and bound in one atomic action and nobody could see before A existed, so the exact questions did not exist before A, and no training set frozen before A was bound contains them; A's request named the bank, so the bank was fixed before that nonce; BitGraph B bound the answer sheet, which names the paper and A, at a later count in the same epoch; both proofs carry an AWS Nitro attestation of a published BitGraph enclave image; where answers/base-ceiling/ is in the folder, the answers existed by that Base block.
 
 Does not prove: that the template families are unfamiliar to the model; that the model worked alone, without tools, or quickly; that the answers came from the model the sheet names.
 
 What is here:
-  bank/      bank.json (the public item bank, recorded once as a BitGraph: proof.json), generator.tar (its generator source)
-  paper/     paper.json (the questions), new-file/paper.fused.json (the committed bytes: paper.json + a 48-byte trailer carrying the position commitment), proof.json, base-floor/ (the header of the Base block the proof signs as its floor), base-ceiling/ (its Base ceiling)
-  answers/   answers.json (the model's answers, naming the fused paper by digest), proof.json, base-floor/ (the header of the Base block the proof signs as its floor), base-ceiling/ (its Base ceiling)
+  request/   request.json (this sitting's request, naming the bank by digest: BitGraph A's bytes), proof.json (A)
+  bank/      bank.json (the public item bank), generator.tar (its generator source)
+  paper/     paper.json (the 20 questions, derived from A's nonce and the bank; anyone re-derives it, so it is not bound itself)
+  answers/   answers.json (the model's answers, naming the paper's digest and A's proof hash: BitGraph B's bytes), proof.json (B), base-ceiling/ (B's Base ceiling)
   raw/       one file per question: the request sent and the reply received, verbatim
 
-To check it, offline: `node verifier/exam.mjs verify <this folder>` from the package this came in, or `exam verify <this folder>` from @mikeargento/exam-cli (the tarballs in packages/). Or drop the folder on bitgraph.ing.
+To check it, offline: `node verifier/exam.mjs verify <this folder>` from the package this came in, or `exam verify <this folder>` from @mikeargento/exam-cli. Or drop the folder on bitgraph.ing.
 Spec: @mikeargento/exam-core SPEC.md.
