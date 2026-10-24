@@ -1,0 +1,17 @@
+Bound the request as BitGraph #102 (nonce at count 101), 19 Oct 2026 05:09:47Z by the AWS Nitro attestation's signed clock. Enclave v13.
+Wrote 20 questions from its nonce and the bank it names.
+Asked claude-haiku-4-5. 20 answers back.
+Bound the answers as BitGraph #104 (nonce at count 103), 19 Oct 2026 05:10:10Z by the AWS Nitro attestation's signed clock.
+B's Base ceiling is not in the folder yet (the ceiling has not been written yet); run export again to add it.
+Verified
+Score 12/20. Report: demo/claude-haiku-4-5.exam/report.html
+These exact questions could not have existed before BitGraph #102 was bound.
+BitGraph #102 was bound at 19 Oct 2026 05:09:47Z, by the AWS Nitro attestation's signed clock.
+A (the request; its nonce made the paper): BitGraph #102  https://bitgraph.ing/proof/G_pjZcvmt1vFvpnryeLOz1oU-oh4YbtidaJZetxDaqk
+  bound     nonce at count 101, digest at 102, one atomic action, epoch EvN3PaxsZnaW…
+  recorded  19 Oct 2026 05:09:47Z (the AWS Nitro attestation's time)
+  ceiling   not in this folder
+B (the answers): BitGraph #104  https://bitgraph.ing/proof/DMtRKRoPudd_-dUuNwlLichD7_rTjN2ydXsGsjAthpI
+  bound     nonce at count 103, digest at 104, one atomic action, epoch EvN3PaxsZnaW…
+  recorded  19 Oct 2026 05:10:10Z (the AWS Nitro attestation's time)
+  ceiling   not in this folder

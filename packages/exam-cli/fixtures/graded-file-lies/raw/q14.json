@@ -1,7 +1,7 @@
 {
   "version": "exam-raw/1",
   "id": 14,
-  "family": "arith",
+  "family": "order",
   "provider": "anthropic",
   "model": "claude-haiku-4-5",
   "request": {
@@ -11,20 +11,20 @@
     "messages": [
       {
         "role": "user",
-        "content": "Compute exactly:\n\n753487 * (85507039 + 370914) + 911541623\n\nGive the exact integer, with no thousands separators.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "Facts:\n\nThe Hazel file was registered on 25 January 2010.\nThe Cedar file was registered on 18 August 2015.\nThe Juniper file was registered on 17 October 1983.\nThe Birch file was registered on 8 October 1931.\nThe Ivy file was registered on 7 February 1902.\n\nList the 5 labels from the latest registration to the earliest.\n\nGive the labels only, in the requested order, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011CgB25aNK8zGK1KF9Edo8q",
+    "id": "msg_011CgMg6uC87v9rfg3AAoatZ",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I need to compute: 753487 * (85507039 + 370914) + 911541623\n\nLet me break this down step by step.\n\n**Step 1: Calculate the sum in parentheses**\n85507039 + 370914 = 85877953\n\n**Step 2: Multiply 753487 by 85877953**\nLet me compute 753487 × 85877953\n\nI'll break this into manageable parts:\n753487 × 85877953\n\nLet me use the standard multiplication approach:\n753487 × 85877953\n= 753487 × (85000000 + 877953)\n= 753487 × 85000000 + 753487 × 877953\n\n753487 × 85000000 = 64046395000000\n\nNow for 753487 × 877953:\n753487 × 877953\n= 753487 × (800000 + 77953)\n= 753487 × 800000 + 753487 × 77953\n= 602789600000 + 753487 × 77953\n\n753487 × 77953:\n= 753487 × (80000 - 2047)\n= 753487 × 80000 - 753487 × 2047\n= 60278960000 - 1542649489\n= 58736310511\n\nSo: 753487 × 877953 = 602789600000 + 58736310511 = 661525910511\n\nTherefore: 753487 × 85877953 = 64046395000000 + 661525910511 = 64707920910511\n\n**Step 3: Add 911541623**\n64707920910511 + 911541623 = 64708832452134\n\nANSWER: 64708832452134"
+        "text": "I need to order these files from latest (most recent) registration to earliest (oldest) registration.\n\nLet me identify the registration dates:\n- Hazel: 25 January 2010\n- Cedar: 18 August 2015\n- Juniper: 17 October 1983\n- Birch: 8 October 1931\n- Ivy: 7 February 1902\n\nNow ordering from latest to earliest:\n1. Cedar: 18 August 2015 (most recent)\n2. Hazel: 25 January 2010\n3. Juniper: 17 October 1983\n4. Birch: 8 October 1931\n5. Ivy: 7 February 1902 (oldest)\n\nANSWER: Cedar, Hazel, Juniper, Birch, Ivy"
       }
     ],
     "container": null,
@@ -32,14 +32,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 93,
+      "input_tokens": 172,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 438,
+      "output_tokens": 197,
       "service_tier": "standard",
       "inference_geo": "not_available",
       "speed": "standard"

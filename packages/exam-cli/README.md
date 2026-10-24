@@ -16,7 +16,7 @@ existed by that Base block.
 **Does not prove:** that the template families are unfamiliar to the model; that the model
 worked alone, without tools, or quickly; that the answers came from the model the sheet names.
 
-Every report leads with A: "These exact questions could not have existed before BitGraph #102 was
+Every report leads with A: "These exact questions could not have existed before BitGraph #14 was
 bound." Each BitGraph then reads as its proof page does: its two counts (the nonce at N, the
 digest at N+1, one atomic action); the instant it was bound, by the AWS Nitro attestation's signed
 clock; and, for B, its ceiling, "existed by Base block M (header time T)", once that is written.
@@ -32,26 +32,31 @@ exam run --provider anthropic --model claude-haiku-4-5 --name demo/claude-haiku-
 The Haiku 4.5 sitting in the sealed-exam repository printed, as it went:
 
 ```
-Bound the request as BitGraph #102 (nonce at count 101), 19 Oct 2026 05:09:47Z by the AWS Nitro attestation's signed clock. Enclave v13.
+Bound the request as BitGraph #14 (nonce at count 13), 24 Oct 2026 20:14:24Z by the AWS Nitro attestation's signed clock. Enclave v13.
 Wrote 20 questions from its nonce and the bank it names.
 Asked claude-haiku-4-5. 20 answers back.
-Bound the answers as BitGraph #104 (nonce at count 103), 19 Oct 2026 05:10:10Z by the AWS Nitro attestation's signed clock.
+Bound the answers as BitGraph #18 (nonce at count 17), 24 Oct 2026 20:14:43Z by the AWS Nitro attestation's signed clock.
 ```
 
 and `exam verify demo/claude-haiku-4-5.exam` on that folder prints, before the line-by-line checks:
 
 ```
 ACCEPT
-Score 12/20
-These exact questions could not have existed before BitGraph #102 was bound.
-BitGraph #102 was bound at 19 Oct 2026 05:09:47Z, by the AWS Nitro attestation's signed clock.
-A (the request; its nonce made the paper): BitGraph #102  https://bitgraph.ing/proof/G_pjZcvmt1vFvpnryeLOz1oU-oh4YbtidaJZetxDaqk
-  bound     nonce at count 101, digest at 102, one atomic action, epoch EvN3PaxsZnaW…
-  recorded  19 Oct 2026 05:09:47Z (the AWS Nitro attestation's time)
-B (the answers): BitGraph #104  https://bitgraph.ing/proof/DMtRKRoPudd_-dUuNwlLichD7_rTjN2ydXsGsjAthpI
-  bound     nonce at count 103, digest at 104, one atomic action, epoch EvN3PaxsZnaW…
-  recorded  19 Oct 2026 05:10:10Z (the AWS Nitro attestation's time)
-  ceiling   existed by Base block 52798633 (header time 19 Oct 2026 05:10:13Z)
+Score 14/20
+  Multi-step arithmetic: 0/4
+  Seating puzzle: 4/4
+  String transformation: 2/4
+  Specification to function: 4/4
+  Ordering from facts: 4/4
+These exact questions could not have existed before BitGraph #14 was bound.
+BitGraph #14 was bound at 24 Oct 2026 20:14:24Z, by the AWS Nitro attestation's signed clock.
+A (the request; its nonce made the paper): BitGraph #14  https://bitgraph.ing/proof/iehfooh2p78A4BzdVdHWCCaCUYw0mwavOWVkLgv5L1c
+  bound     nonce at count 13, digest at 14, one atomic action, epoch b3vvhr/chM88…
+  recorded  24 Oct 2026 20:14:24Z (the AWS Nitro attestation's time)
+B (the answers): BitGraph #18  https://bitgraph.ing/proof/SfL8unjOBZ-SSEDKqTDgW_Bp7oEvp5PJ6LUq232wPZk
+  bound     nonce at count 17, digest at 18, one atomic action, epoch b3vvhr/chM88…
+  recorded  24 Oct 2026 20:14:43Z (the AWS Nitro attestation's time)
+  ceiling   existed by Base block 53041769 (header time 24 Oct 2026 20:14:45Z)
 Model: anthropic claude-haiku-4-5 (reported claude-haiku-4-5-20251001)
 ```
 

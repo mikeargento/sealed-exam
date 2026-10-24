@@ -1,0 +1,50 @@
+{
+  "version": "exam-raw/1",
+  "id": 10,
+  "family": "arith",
+  "provider": "anthropic",
+  "model": "claude-haiku-4-5",
+  "request": {
+    "model": "claude-haiku-4-5",
+    "max_tokens": 16000,
+    "system": "You are sitting a written exam. Answer each question on its own. Follow the question's answer-format instructions exactly.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Compute exactly:\n\n(782235471 - 57720743) * (6735226 + 9612977)\n\nGive the exact integer, with no thousands separators.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+      }
+    ],
+    "temperature": 0
+  },
+  "response": {
+    "model": "claude-haiku-4-5-20251001",
+    "id": "msg_011CgB25Rqr95t9CdeDThtJo",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "I need to compute (782235471 - 57720743) * (6735226 + 9612977).\n\nLet me break this into two parts:\n\n**Part 1: 782235471 - 57720743**\n```\n  782235471\n-  57720743\n-----------\n  724514728\n```\n\nLet me verify:\n- 782235471 - 57720743\n- = 782235471 - 57720743\n- = 724514728 ✓\n\n**Part 2: 6735226 + 9612977**\n```\n  6735226\n+ 9612977\n---------\n 16348203\n```\n\nLet me verify:\n- 6735226 + 9612977\n- = 16348203 ✓\n\n**Part 3: 724514728 * 16348203**\n\nNow I need to multiply these two large numbers. Let me do this carefully:\n\n724514728 * 16348203\n\nI'll break this down:\n- 724514728 * 16348203\n- = 724514728 * (16000000 + 348203)\n- = 724514728 * 16000000 + 724514728 * 348203\n\nFirst part: 724514728 * 16000000\n- = 724514728 * 16 * 1000000\n- = 11592235648 * 1000000\n- = 11592235648000000\n\nSecond part: 724514728 * 348203\nLet me compute this more carefully:\n- 724514728 * 348203\n- = 724514728 * (300000 + 48203)\n- = 724514728 * 300000 + 724514728 * 48203\n- = 217354418400000 + 724514728 * 48203\n\nFor 724514728 * 48203:\n- = 724514728 * (48000 + 203)\n- = 724514728 * 48000 + 724514728 * 203\n- = 34776706944000 + 147136990384\n- = 34923843934384\n\nSo: 724514728 * 348203 = 217354418400000 + 34923843934384 = 252278262334384\n\nTotal: 11592235648000000 + 252278262334384 = 11844513910334384\n\nLet me verify this calculation once more by a different method to be sure:\n724514728 * 16348203\n\nUsing standard multiplication verification:\n- 724514728 * 16348203\n- ≈ 7.245 × 10^8 * 1.635 × 10^7\n- ≈ 1.184 × 10^16\n\nMy answer of 11844513910334384 ≈ 1.184 × 10^16, which matches.\n\nANSWER: 11844513910334384"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 97,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 710,
+      "service_tier": "standard",
+      "inference_geo": "not_available",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "incomplete": false
+}

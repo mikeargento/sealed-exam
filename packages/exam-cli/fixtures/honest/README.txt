@@ -1,9 +1,9 @@
 The sealed exam
 
-These exact questions could not have existed before BitGraph #102 was bound.
+These exact questions could not have existed before BitGraph #14 was bound.
 
-A, the request (its nonce made the paper): BitGraph #102, https://bitgraph.ing/proof/G_pjZcvmt1vFvpnryeLOz1oU-oh4YbtidaJZetxDaqk
-B, the answers: BitGraph #104, https://bitgraph.ing/proof/DMtRKRoPudd_-dUuNwlLichD7_rTjN2ydXsGsjAthpI
+A, the request (its nonce made the paper): BitGraph #14, https://bitgraph.ing/proof/iehfooh2p78A4BzdVdHWCCaCUYw0mwavOWVkLgv5L1c
+B, the answers: BitGraph #18, https://bitgraph.ing/proof/SfL8unjOBZ-SSEDKqTDgW_Bp7oEvp5PJ6LUq232wPZk
 
 Proves: every question is derived from BitGraph A's nonce, which the enclave drew and bound in one atomic action and nobody could see before A existed, so the exact questions did not exist before A, and no training set frozen before A was bound contains them; A's request named the bank, so the bank was fixed before that nonce; BitGraph B bound the answer sheet, which names the paper and A, at a later count in the same epoch; both proofs carry an AWS Nitro attestation of a published BitGraph enclave image; where answers/base-ceiling/ is in the folder, the answers existed by that Base block.
 

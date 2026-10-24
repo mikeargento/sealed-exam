@@ -1,2 +1,2 @@
-honest: a real sitting (claude-haiku-4-5, enclave v13, BitGraph #102 then #104), untouched.
+honest: a real sitting (claude-haiku-4-5, enclave v13, BitGraph #14 then #18), untouched.
 Expected: ACCEPT

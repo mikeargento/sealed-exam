@@ -1,10 +1,10 @@
 # A benchmark you can prove is fresh.
 
-Mike Argento, Argento Computing Inc. · bitgraph.ing · github.com/mikeargento/sealed-exam · 19 October 2026
+Mike Argento, Argento Computing Inc. · bitgraph.ing · github.com/mikeargento/sealed-exam · 24 October 2026
 
-**These exact questions could not have existed before BitGraph #102 was bound.** That is the
-sentence the report leads with, here for the Haiku 4.5 sitting in `demo/`. BitGraph #102 was bound
-at 19 Oct 2026 05:09:47 UTC, by the AWS Nitro attestation's signed clock.
+**These exact questions could not have existed before BitGraph #14 was bound.** That is the
+sentence the report leads with, here for the Haiku 4.5 sitting in `demo/`. BitGraph #14 was bound
+at 24 Oct 2026 20:14:24 UTC, by the AWS Nitro attestation's signed clock.
 
 **Proves:** every question is derived from BitGraph A's nonce, which the enclave drew and bound in
 one atomic action and nobody could see before A existed, so the exact questions did not exist
@@ -42,26 +42,26 @@ before A, so neither did the paper: that is the floor that matters. "Fresh" stop
 in this package, in a process where `fetch` and sockets throw.
 
 ```
-  folder                verdict           score  A     B     B's ceiling
-  -------------------------------------------------------------------------------
-  demo/ (a real sitting, 19 October 2026)
-  claude-haiku-4-5      ACCEPT            12/20  #102  #104  52798633 05:10:13Z
+  folder                verdict           score  A    B    B's ceiling
+  -----------------------------------------------------------------------------
+  demo/ (a real sitting, 24 October 2026)
+  claude-haiku-4-5      ACCEPT            14/20  #14  #18  53041769 20:14:45Z
   fixtures (from @mikeargento/exam-cli, made from that sitting)
-  answers-before-bank   REJECT (order)    12/20  #102  #100  -
-    BitGraph B, the answers, sits at count 100, which is not after BitGraph A at 102.
-  edited-paper          REJECT (paper)    12/20  #102  #104  52798633 05:10:13Z
+  answers-before-bank   REJECT (order)    14/20  #14  #12  -
+    BitGraph B, the answers, sits at count 12, which is not after BitGraph A at 14.
+  edited-paper          REJECT (paper)    14/20  #14  #18  53041769 20:14:45Z
     paper/paper.json is not the paper BitGraph A's nonce produces: question 1 differs.
-  edited-raw            REJECT (answers)  12/20  #102  #104  52798633 05:10:13Z
+  edited-raw            REJECT (answers)  14/20  #14  #18  53041769 20:14:45Z
     The raw reply for question 1 is not the one the answer sheet names.
-  edited-request        REJECT (bank)     12/20  #102  #104  52798633 05:10:13Z
+  edited-request        REJECT (bank)     14/20  #14  #18  53041769 20:14:45Z
     BitGraph A does not verify as the bind of request/request.json: bitgraph-verify verifyAttested: artifact digest mismatch: the provided bytes do not match the committed digest.
-  forged-answers-proof  REJECT (answers)  12/20  #102  #104  -
+  forged-answers-proof  REJECT (answers)  14/20  #14  #18  -
     BitGraph B does not verify as the bind of answers/answers.json: bitgraph-verify verifyAttested: the attestation does not verify: Bound to this proof: user_data is not this proof's signed-body hash.
-  graded-file-lies      ACCEPT            12/20  #102  #104  52798633 05:10:13Z
-  honest                ACCEPT            12/20  #102  #104  52798633 05:10:13Z
-  no-bank               NO-EVIDENCE       -      -     -     -
+  graded-file-lies      ACCEPT            14/20  #14  #18  53041769 20:14:45Z
+  honest                ACCEPT            14/20  #14  #18  53041769 20:14:45Z
+  no-bank               NO-EVIDENCE       -      -    -    -
     Missing from the folder: bank/bank.json, bank/generator.tar. Nothing here is a finding against the run; the files are simply not in hand.
-  other-nonce           REJECT (paper)    12/20  #102  #104  52798633 05:10:13Z
+  other-nonce           REJECT (paper)    14/20  #14  #18  53041769 20:14:45Z
     paper/paper.json is not the paper BitGraph A's nonce produces: it names another nonce than A's.
 
   Every value above was recomputed from the files, with fetch and sockets disabled in this process.
@@ -78,12 +78,12 @@ five things: BitGraph A (the request and the bank it names), the paper, the answ
 the commitment. **NO-EVIDENCE**: something the claim needs is not in hand. Absence is never a verdict
 against the run.
 
-Both BitGraphs are on one chain, `bitgraph:main`, one enclave (v13), one epoch (`EvN3PaxsZnaW…`):
-A at count 102 (its nonce at 101), B at count 104 (its nonce at 103), twenty-three seconds apart by
-their attestations. B's proof hash is in a Base transaction in block 52798633 (05:10:13 UTC), three
-seconds after B. Haiku 4.5 scored 12/20: every seating and ordering question, three of the four
-function specifications, one of the four string pipelines, and none of the four multi-step
-arithmetic questions. The bank is small
+Both BitGraphs are on one chain, `bitgraph:main`, one enclave (v13), one epoch (`b3vvhr/chM88…`):
+A at count 14 (its nonce at 13), B at count 18 (its nonce at 17), nineteen seconds apart by their
+attestations. The counts between them are other BitGraphs of the same sequence. B's proof hash is in
+a Base transaction in block 53041769 (20:14:45 UTC), two seconds after B. Haiku 4.5 scored 14/20:
+every seating, ordering and function-specification question, two of the four string pipelines, and
+none of the four multi-step arithmetic questions. The bank is small
 and the families are easy for a frontier model on purpose: this demonstration is about freshness,
 not difficulty.
 
@@ -106,7 +106,7 @@ with one thing changed offline (`scripts/make-fixtures.mjs`); no BitGraph was ma
 - **no-bank**: the folder without `bank/`. Nothing can be re-derived, and nothing is held against
   the run.
 - **graded-file-lies**: an honest folder with a `grade.json` claiming 20/20. The verifier never
-  reads it, prints 12/20, and says so.
+  reads it, prints 14/20, and says so.
 
 The earlier sittings (September 2026, and six models from two vendors on 7 October 2026) are in
 `archive/` with their fixtures, and verify exactly as they did when they were made; see the end of
@@ -121,11 +121,11 @@ the files and are recomputed by the verifier.
 
 1. **A: bind the request.** `request/request.json` names the public bank by its digest,
    `/VEJoBwdHB4yZlPWNOg1IPVAMJiTAO8l7qoUmGIdBpg=`, and carries a fresh sitting id, so its own
-   SHA-256, `G/pjZcvmt1vFvpnryeLOz1oU+oh4YbtidaJZetxDaqk=`, is this sitting's alone. Only that digest is
+   SHA-256, `iehfooh2p78A4BzdVdHWCCaCUYw0mwavOWVkLgv5L1c=`, is this sitting's alone. Only that digest is
    sent to `POST /api/commit` on bitgraph.ing. Inside the enclave, in one atomic action, a fresh
-   32-byte nonce is drawn at count 101 and the digest is bound at count 102, both signed together and
-   attested by the hardware: BitGraph #102, `commit.atomic: true`. The nonce,
-   `m9CTap7bpaQeMVeScZLr8FsVWTDhbFZazgRzxz3VMzI=`, appears for the first time in A's proof. The
+   32-byte nonce is drawn at count 13 and the digest is bound at count 14, both signed together and
+   attested by the hardware: BitGraph #14, `commit.atomic: true`. The nonce,
+   `Z32Kie3hMQJcCKyF9yf0Fle9uzqR6biU2M2tQt0MjfE=`, appears for the first time in A's proof. The
    bank digest is SHA-256 of the canonical bank document (`bank/bank.json`), which carries the
    SHA-256 of a deterministic archive of the generator source (`bank/generator.tar`). The request
    named the bank before the nonce existed, so the bank cannot have been tuned to it.
@@ -138,16 +138,16 @@ the files and are recomputed by the verifier.
    and an ordering task over generated facts. The canonical answers come out of the same draw and
    are never written down: grading re-runs the draw.
 4. **Paper.** The canonical JSON of `{version: "exam-paper/2", bankDigestB64, nonceB64, k, questions}`,
-   SHA-256 `Gga2kFlzUSlBWx+B1I616lX0Uc6EnHEKwbLGL0/A/tw=`, written to `paper/paper.json`. It is not
+   SHA-256 `u3uh0xqEJ74Jb2PRe9K3GIKW0rRLK2v0USjjhzyV5L4=`, written to `paper/paper.json`. It is not
    bound itself: anyone holding A's proof and the bank re-derives it byte for byte.
 5. **Ask.** One request per question to the model's own API, with the caller's own key; the
    request body and the response body are written verbatim to `raw/q01.json` … `raw/q20.json`.
    The answer sheet lists, per question, the extracted answer and the SHA-256 of that raw file.
 6. **B: bind the answers.** The sheet, `exam-answers/2` canonical JSON, names the paper's digest
-   (`paperDigestB64 = Gga2…`) and A (`a.proofHash = v96/7PK/mHlG…`, its count and epoch). It is
-   bound the same way, with `ceiling: true`: nonce at count 103, sheet at 104, BitGraph #104,
-   05:10:10 UTC by its attestation. The host queues its proof hash for Base, and BitGraph's ceiling
-   writer puts it in a transaction included in Base block 52798633 (05:10:13 UTC).
+   (`paperDigestB64 = u3uh…`) and A (`a.proofHash = vqeiN+LbrCix…`, its count and epoch). It is
+   bound the same way, with `ceiling: true`: nonce at count 17, sheet at 18, BitGraph #18,
+   20:14:43 UTC by its attestation. The host queues its proof hash for Base, and BitGraph's ceiling
+   writer puts it in a transaction included in Base block 53041769 (20:14:45 UTC).
 7. **Export, verify, report.** The folder is written in the shape the bitgraph.ing drop zone reads.
    B's Base ceiling is fetched into `answers/base-ceiling/ceiling.json` and kept only if it checks
    against the proof (`exam export` again adds it if it was not written yet). Then the folder is
@@ -157,20 +157,21 @@ One of the twenty, question 1 of that paper, as the model saw it (less the answe
 question ends with), and what came back:
 
 ```
-Facts:
+5 people (Cleo, Fitz, Ada, Dev, Esme) sit in a row of 5 seats numbered 1 to 5 from left to right. All of the following are true:
 
-The Juniper crate weighs 56,555 kg.
-The Cedar crate weighs 75,059 kg.
-The Ginkgo crate weighs 94,435 kg.
-The Elm crate weighs 74,538 kg.
-The Ivy crate weighs 25,851 kg.
+1. Dev sits somewhere to the left of Fitz.
+2. Dev and Esme do not sit next to each other.
+3. Ada and Esme sit next to each other.
+4. Cleo sits in seat 3.
+5. Esme and Cleo sit next to each other.
+6. Fitz and Cleo sit next to each other.
 
-List the 5 labels from the heaviest crate to the lightest.
+Who sits where?
 ```
 
-Model: `Ginkgo, Cedar, Elm, Juniper, Ivy`. Canonical, re-derived at grading: the same. The labels
-and the weights were drawn from the seed; nobody wrote this puzzle, and it did not exist before
-BitGraph #102 was bound.
+Model: `Dev, Fitz, Cleo, Esme, Ada`. Canonical, re-derived at grading: the same. The names and the
+constraints were drawn from the seed; nobody wrote this puzzle, and it did not exist before
+BitGraph #14 was bound.
 
 ---
 
@@ -370,6 +371,7 @@ demo/claude-haiku-4-5.exam/       the sitting; it holds:
   raw/q01.json … q20.json           every request and reply, verbatim
   README.txt (report.html and verdict.json are written beside it when you verify)
 demo/claude-haiku-4-5.console.txt what `exam run` printed
+archive/2026-10-19-sitting/       the Haiku 4.5 sitting of 19 October 2026 (BitGraph #102 and #104), the demo before this one
 archive/2026-10-sittings/         the six fused sittings of 7 October 2026, on a Base floor; they verify as they did
 archive/2026-10-fixtures/         their seven fixtures
 archive/2026-09-sittings/         the September 2026 sittings, on the Ethereum floor
@@ -398,6 +400,10 @@ block (Ethereum in September, Base from 7 October). Enclave v12 (18 October 2026
 positions; a bind is now the only way to make a BitGraph. Those folders, in `archive/` with their
 fixtures, keep verifying through exactly the steps they were made for; the verifier tells the two
 forms apart by whether the paper carries its own proof.
+
+The first two-BitGraph sitting, Haiku 4.5 on 19 October 2026 (BitGraph #102 and #104, 12/20), was the
+demo until 24 October and is in `archive/2026-10-19-sitting/`. It verifies as it did. The nine
+fixtures are always made from the current demo (`scripts/make-fixtures.mjs`).
 
 ## License
 

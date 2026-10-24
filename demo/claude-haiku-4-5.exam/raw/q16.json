@@ -1,7 +1,7 @@
 {
   "version": "exam-raw/1",
   "id": 16,
-  "family": "logic",
+  "family": "arith",
   "provider": "anthropic",
   "model": "claude-haiku-4-5",
   "request": {
@@ -11,20 +11,20 @@
     "messages": [
       {
         "role": "user",
-        "content": "5 people (Esme, Dev, Gwen, Bram, Hugo) sit in a row of 5 seats numbered 1 to 5 from left to right. All of the following are true:\n\n1. Gwen sits immediately to the left of Bram.\n2. Dev sits at one end of the row.\n3. Esme and Hugo sit next to each other.\n4. Hugo sits in seat 3.\n5. Gwen sits somewhere to the left of Bram.\n6. Bram sits immediately to the left of Hugo.\n7. Gwen sits at one end of the row.\n\nWho sits where?\n\nGive the names in seat order from seat 1 to the last seat, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "Compute exactly:\n\n(474089 + 551493) * 89610123 - 96507889\n\nGive the exact integer, with no thousands separators.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011CgB25sesUB12tE9Q8KAYN",
+    "id": "msg_011CgMg7852TKieBbY4cY1TC",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I need to work through these constraints systematically.\n\nFrom constraint 4: Hugo sits in seat 3.\n\nFrom constraint 6: Bram sits immediately to the left of Hugo.\nSince Hugo is in seat 3, Bram must be in seat 2.\n\nFrom constraint 1: Gwen sits immediately to the left of Bram.\nSince Bram is in seat 2, Gwen must be in seat 1.\n\nFrom constraint 7: Gwen sits at one end of the row.\nGwen is in seat 1, which is indeed an end. ✓\n\nFrom constraint 5: Gwen sits somewhere to the left of Bram.\nGwen is in seat 1, Bram is in seat 2. ✓\n\nSo far: Gwen (seat 1), Bram (seat 2), Hugo (seat 3), and we need to place Esme and Dev in seats 4 and 5.\n\nFrom constraint 3: Esme and Hugo sit next to each other.\nHugo is in seat 3, so Esme must be in seat 2 or seat 4.\nBut seat 2 is occupied by Bram, so Esme must be in seat 4.\n\nFrom constraint 2: Dev sits at one end of the row.\nThe ends are seats 1 and 5. Seat 1 is occupied by Gwen, so Dev must be in seat 5.\n\nLet me verify all constraints:\n1. Gwen (seat 1) sits immediately to the left of Bram (seat 2). ✓\n2. Dev sits at one end of the row (seat 5). ✓\n3. Esme (seat 4) and Hugo (seat 3) sit next to each other. ✓\n4. Hugo sits in seat 3. ✓\n5. Gwen (seat 1) sits somewhere to the left of Bram (seat 2). ✓\n6. Bram (seat 2) sits immediately to the left of Hugo (seat 3). ✓\n7. Gwen sits at one end of the row (seat 1). ✓\n\nANSWER: Gwen, Bram, Hugo, Esme, Dev"
+        "text": "I need to compute: (474089 + 551493) * 89610123 - 96507889\n\nLet me break this down step by step.\n\n**Step 1: Add the numbers in parentheses**\n474089 + 551493 = 1025582\n\n**Step 2: Multiply by 89610123**\n1025582 * 89610123\n\nLet me compute this carefully by breaking it down:\n1025582 * 89610123\n= 1025582 * (90000000 - 389877)\n= 1025582 * 90000000 - 1025582 * 389877\n\nActually, let me just compute it directly:\n1025582 * 89610123\n\nI'll use the standard multiplication approach:\n1025582 * 89610123\n= 1025582 * (89610000 + 123)\n= 1025582 * 89610000 + 1025582 * 123\n\n1025582 * 89610000 = 91,943,087,820,000\n1025582 * 123 = 126,136,586\n\nSo: 91,943,087,820,000 + 126,136,586 = 91,943,213,956,586\n\n**Step 3: Subtract 96507889**\n91,943,213,956,586 - 96,507,889 = 91,943,117,448,697\n\nLet me verify this calculation:\n91,943,213,956,586 - 96,507,889\n= 91,943,213,956,586 - 96,507,889\n= 91,943,117,448,697\n\nANSWER: 91943117448697"
       }
     ],
     "container": null,
@@ -32,14 +32,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 230,
+      "input_tokens": 94,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 525,
+      "output_tokens": 411,
       "service_tier": "standard",
       "inference_geo": "not_available",
       "speed": "standard"

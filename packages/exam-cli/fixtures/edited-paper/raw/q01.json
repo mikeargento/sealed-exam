@@ -1,7 +1,7 @@
 {
   "version": "exam-raw/1",
   "id": 1,
-  "family": "order",
+  "family": "logic",
   "provider": "anthropic",
   "model": "claude-haiku-4-5",
   "request": {
@@ -11,20 +11,20 @@
     "messages": [
       {
         "role": "user",
-        "content": "Facts:\n\nThe Juniper crate weighs 56,555 kg.\nThe Cedar crate weighs 75,059 kg.\nThe Ginkgo crate weighs 94,435 kg.\nThe Elm crate weighs 74,538 kg.\nThe Ivy crate weighs 25,851 kg.\n\nList the 5 labels from the heaviest crate to the lightest.\n\nGive the labels only, in the requested order, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "5 people (Cleo, Fitz, Ada, Dev, Esme) sit in a row of 5 seats numbered 1 to 5 from left to right. All of the following are true:\n\n1. Dev sits somewhere to the left of Fitz.\n2. Dev and Esme do not sit next to each other.\n3. Ada and Esme sit next to each other.\n4. Cleo sits in seat 3.\n5. Esme and Cleo sit next to each other.\n6. Fitz and Cleo sit next to each other.\n\nWho sits where?\n\nGive the names in seat order from seat 1 to the last seat, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011CgB24oihPD54H4uMGLgxZ",
+    "id": "msg_011CgMg6NQTsHjRnJvtNSmvU",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I need to order the crates from heaviest to lightest by comparing their weights.\n\nLet me list the weights:\n- Juniper: 56,555 kg\n- Cedar: 75,059 kg\n- Ginkgo: 94,435 kg\n- Elm: 74,538 kg\n- Ivy: 25,851 kg\n\nNow I'll order them from heaviest to lightest:\n1. Ginkgo: 94,435 kg (heaviest)\n2. Cedar: 75,059 kg\n3. Elm: 74,538 kg\n4. Juniper: 56,555 kg\n5. Ivy: 25,851 kg (lightest)\n\nANSWER: Ginkgo, Cedar, Elm, Juniper, Ivy"
+        "text": "I need to find the seating arrangement for 5 people in seats 1-5.\n\nLet me start with what I know for certain:\n- Cleo sits in seat 3 (constraint 4)\n\nFrom constraint 5: Esme and Cleo sit next to each other.\n- Since Cleo is in seat 3, Esme must be in seat 2 or seat 4.\n\nFrom constraint 6: Fitz and Cleo sit next to each other.\n- Since Cleo is in seat 3, Fitz must be in seat 2 or seat 4.\n\nSince both Esme and Fitz must be next to Cleo (in seat 3), and there are only two adjacent seats (2 and 4), one must be in seat 2 and one in seat 4.\n\nFrom constraint 3: Ada and Esme sit next to each other.\n- Esme is in either seat 2 or seat 4.\n\nLet me try Esme in seat 2:\n- Then Fitz is in seat 4 (from constraint 6)\n- Ada must be next to Esme (seat 2), so Ada is in seat 1 or seat 3\n- But seat 3 is Cleo, so Ada must be in seat 1\n- This leaves Dev in seat 5\n\nCheck constraint 1: Dev sits somewhere to the left of Fitz.\n- Dev is in seat 5, Fitz is in seat 4\n- This violates constraint 1. ✗\n\nLet me try Esme in seat 4:\n- Then Fitz is in seat 2 (from constraint 6)\n- Ada must be next to Esme (seat 4), so Ada is in seat 3 or seat 5\n- But seat 3 is Cleo, so Ada must be in seat 5\n- This leaves Dev in seat 1\n\nCheck constraint 1: Dev sits somewhere to the left of Fitz.\n- Dev is in seat 1, Fitz is in seat 2\n- This satisfies constraint 1. ✓\n\nCheck constraint 2: Dev and Esme do not sit next to each other.\n- Dev is in seat 1, Esme is in seat 4\n- They are not adjacent. ✓\n\nCheck constraint 3: Ada and Esme sit next to each other.\n- Ada is in seat 5, Esme is in seat 4\n- They are adjacent. ✓\n\nCheck constraint 5: Esme and Cleo sit next to each other.\n- Esme is in seat 4, Cleo is in seat 3\n- They are adjacent. ✓\n\nCheck constraint 6: Fitz and Cleo sit next to each other.\n- Fitz is in seat 2, Cleo is in seat 3\n- They are adjacent. ✓\n\nAll constraints are satisfied!\n\nThe arrangement is:\n- Seat 1: Dev\n- Seat 2: Fitz\n- Seat 3: Cleo\n- Seat 4: Esme\n- Seat 5: Ada\n\nANSWER: Dev, Fitz, Cleo, Esme, Ada"
       }
     ],
     "container": null,
@@ -32,14 +32,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 170,
+      "input_tokens": 222,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 188,
+      "output_tokens": 751,
       "service_tier": "standard",
       "inference_geo": "not_available",
       "speed": "standard"

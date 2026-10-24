@@ -1,7 +1,7 @@
 {
   "version": "exam-raw/1",
   "id": 5,
-  "family": "order",
+  "family": "spec",
   "provider": "anthropic",
   "model": "claude-haiku-4-5",
   "request": {
@@ -11,20 +11,20 @@
     "messages": [
       {
         "role": "user",
-        "content": "Facts:\n\nThe Hazel crate weighs 18,728 kg.\nThe Ginkgo crate weighs 76,073 kg.\nThe Cedar crate weighs 27,714 kg.\nThe Birch crate weighs 89,580 kg.\nThe Juniper crate weighs 11,473 kg.\n\nList the 5 labels from the lightest crate to the heaviest.\n\nGive the labels only, in the requested order, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "Write a JavaScript function f(xs), where xs is an array of integers, that returns an integer computed as follows:\n\n1. Keep every element.\n2. Replace each kept element with its absolute value.\n3. Return the alternating sum of the resulting elements: the first minus the second plus the third minus the fourth, and so on (0 if there are none).\n\nReply with only the function, in a single ```js code block. Name it f, take one parameter xs, use no libraries, and write no import, require or export statements."
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011CgB24wRoZj6RZ3sPmy2sz",
+    "id": "msg_011CgMg6SwKbn7ANHWBgwz4d",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I need to order the crates from lightest to heaviest by comparing their weights.\n\nLet me list the weights:\n- Hazel: 18,728 kg\n- Ginkgo: 76,073 kg\n- Cedar: 27,714 kg\n- Birch: 89,580 kg\n- Juniper: 11,473 kg\n\nNow I'll order them from smallest to largest:\n1. Juniper: 11,473 kg (lightest)\n2. Hazel: 18,728 kg\n3. Cedar: 27,714 kg\n4. Ginkgo: 76,073 kg\n5. Birch: 89,580 kg (heaviest)\n\nANSWER: Juniper, Hazel, Cedar, Ginkgo, Birch"
+        "text": "```js\nfunction f(xs) {\n  let sum = 0;\n  for (let i = 0; i < xs.length; i++) {\n    const absValue = Math.abs(xs[i]);\n    if (i % 2 === 0) {\n      sum += absValue;\n    } else {\n      sum -= absValue;\n    }\n  }\n  return sum;\n}\n```"
       }
     ],
     "container": null,
@@ -32,14 +32,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 172,
+      "input_tokens": 148,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 192,
+      "output_tokens": 101,
       "service_tier": "standard",
       "inference_geo": "not_available",
       "speed": "standard"

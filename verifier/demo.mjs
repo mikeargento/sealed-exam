@@ -85,7 +85,7 @@ console.log(line(Object.fromEntries(COLS)));
 console.log(`  ${"-".repeat(Object.values(W).reduce((a, b) => a + b, 0))}`);
 let section = "";
 for (const r of all) {
-  if (r.label !== section) { section = r.label; console.log(`  ${section === "demo" ? "demo/ (a real sitting, 19 October 2026)" : "fixtures (from @mikeargento/exam-cli, made from that sitting)"}`); }
+  if (r.label !== section) { section = r.label; console.log(`  ${section === "demo" ? "demo/ (a real sitting, 24 October 2026)" : "fixtures (from @mikeargento/exam-cli, made from that sitting)"}`); }
   console.log(line(r));
   if (r.expected && !r.verdict.startsWith(r.expected.split(" ")[0])) { console.log(`    !! expected ${r.expected}`); process.exitCode = 1; }
   if (r.reason) console.log(`    ${r.reason}`);

@@ -1,7 +1,7 @@
 {
   "version": "exam-raw/1",
   "id": 13,
-  "family": "arith",
+  "family": "logic",
   "provider": "anthropic",
   "model": "claude-haiku-4-5",
   "request": {
@@ -11,20 +11,20 @@
     "messages": [
       {
         "role": "user",
-        "content": "Compute exactly:\n\n96945973 * 246410299 + 80324659 * 848188129 - 916130\n\nGive the exact integer, with no thousands separators.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
+        "content": "5 people (Fitz, Cleo, Dev, Gwen, Esme) sit in a row of 5 seats numbered 1 to 5 from left to right. All of the following are true:\n\n1. Gwen does not sit at either end of the row.\n2. Fitz sits in seat 3.\n3. There are exactly 0 seats between Fitz and Gwen.\n4. Esme sits in seat 5.\n5. There are exactly 2 seats between Dev and Gwen.\n6. Gwen sits in seat 4.\n\nWho sits where?\n\nGive the names in seat order from seat 1 to the last seat, separated by commas.\nReason as much as you like, then finish with one final line of the form\nANSWER: <your answer>"
       }
     ],
     "temperature": 0
   },
   "response": {
     "model": "claude-haiku-4-5-20251001",
-    "id": "msg_011CgB25Zm68qaoVkcUuo2c1",
+    "id": "msg_011CgMg6tZBmribGXChh4GT7",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "I need to compute: 96945973 * 246410299 + 80324659 * 848188129 - 916130\n\nLet me break this into parts and calculate carefully.\n\n**Part 1: 96945973 * 246410299**\n\nLet me use the standard multiplication approach:\n96945973 * 246410299\n\nI'll break this down:\n96945973 * 246410299\n= 96945973 * (246000000 + 410299)\n= 96945973 * 246000000 + 96945973 * 410299\n\n96945973 * 246000000 = 23,848,509,258,000,000\n\n96945973 * 410299:\n= 96945973 * 400000 + 96945973 * 10299\n= 38,778,389,200,000 + 96945973 * 10299\n\n96945973 * 10299:\n= 96945973 * 10000 + 96945973 * 299\n= 969,459,730,000 + 28,986,825,727\n= 998,446,555,727\n\nSo: 96945973 * 410299 = 38,778,389,200,000 + 998,446,555,727 = 39,776,835,755,727\n\nPart 1 total: 23,848,509,258,000,000 + 39,776,835,755,727 = 23,888,286,093,755,727\n\n**Part 2: 80324659 * 848188129**\n\n80324659 * 848188129\n= 80324659 * (848000000 + 188129)\n= 80324659 * 848000000 + 80324659 * 188129\n\n80324659 * 848000000 = 68,115,230,832,000,000\n\n80324659 * 188129:\n= 80324659 * 188000 + 80324659 * 129\n= 15,101,035,292,000 + 10,361,880,411\n= 15,111,397,172,411\n\nPart 2 total: 68,115,230,832,000,000 + 15,111,397,172,411 = 68,130,342,229,172,411\n\n**Final calculation:**\n23,888,286,093,755,727 + 68,130,342,229,172,411 - 916,130\n\n= 92,018,628,322,928,138 - 916,130\n\n= 92,018,628,321,012,008\n\nANSWER: 92018628321012008"
+        "text": "I need to work through these constraints systematically.\n\nGiven facts:\n- Fitz sits in seat 3 (constraint 2)\n- Esme sits in seat 5 (constraint 4)\n- Gwen sits in seat 4 (constraint 6)\n\nLet me verify these are consistent with the other constraints:\n\nConstraint 1: Gwen does not sit at either end of the row.\n- Gwen is in seat 4, which is not seat 1 or 5. ✓\n\nConstraint 3: There are exactly 0 seats between Fitz and Gwen.\n- Fitz is in seat 3, Gwen is in seat 4\n- Seats between them: none (they are adjacent)\n- 0 seats between them. ✓\n\nConstraint 5: There are exactly 2 seats between Dev and Gwen.\n- Gwen is in seat 4\n- If there are exactly 2 seats between Dev and Gwen, Dev must be in seat 1 (seats 2 and 3 are between them) or seat 7 (doesn't exist)\n- So Dev is in seat 1. ✓\n\nNow I can place everyone:\n- Seat 1: Dev\n- Seat 2: Cleo (the only person left)\n- Seat 3: Fitz\n- Seat 4: Gwen\n- Seat 5: Esme\n\nLet me verify all constraints one more time:\n1. Gwen (seat 4) is not at either end ✓\n2. Fitz in seat 3 ✓\n3. Fitz (seat 3) and Gwen (seat 4) have 0 seats between them ✓\n4. Esme in seat 5 ✓\n5. Dev (seat 1) and Gwen (seat 4): seats 2 and 3 are between them = 2 seats ✓\n6. Gwen in seat 4 ✓\n\nANSWER: Dev, Cleo, Fitz, Gwen, Esme"
       }
     ],
     "container": null,
@@ -32,14 +32,14 @@
     "stop_sequence": null,
     "stop_details": null,
     "usage": {
-      "input_tokens": 100,
+      "input_tokens": 224,
       "cache_creation_input_tokens": 0,
       "cache_read_input_tokens": 0,
       "cache_creation": {
         "ephemeral_5m_input_tokens": 0,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 655,
+      "output_tokens": 498,
       "service_tier": "standard",
       "inference_geo": "not_available",
       "speed": "standard"
