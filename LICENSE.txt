@@ -32,7 +32,7 @@ SOFTWARE.
    before the bytes exist, is patent pending. The demo folders under demo/ and their contents are
    evidence you may copy and verify freely.
 
-Copyright (c) 2024-2026 Argento Computing Inc. All rights reserved.
+Copyright (c) 2025-2026 Argento Computing Inc. All rights reserved.
 
 The source code and related materials are proprietary and are not licensed for copying,
 modification, distribution, sublicensing, or commercial use except pursuant to a separate written
