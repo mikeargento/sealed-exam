@@ -14,11 +14,19 @@
  *   ACCEPT        everything checks, and the score is what re-running the
  *                 checkers says. Never read from a file.
  *
- * The fused form, in order. Step 1 verifies the paper's BitGraph
+ * No chain is read by default. A Base ceiling (base-ceiling/ceiling.json)
+ * is an earlier design: when a folder carries one, it is reported as in the
+ * folder and not checked, and the verdict does not depend on it. With
+ * { checkCeiling: true } (exam verify --check-ceiling) it is checked
+ * offline from the file, as it was when it was written. Nothing is fetched
+ * either way.
+ *
+ * The fused form (an earlier design), in order. Step 1 verifies the paper's BitGraph
  * as trailer/1 today does (bitgraph-verify's verifyFuse, the audit
  * package's Nitro attestation validator, the floor block's header by
  * keccak: base-floor/floor-header.json for a Base floor, the anchor witness
- * in ethereum-anchors/ for an Ethereum floor). Step 2
+ * in ethereum-anchors/ for an Ethereum floor; the floor lines are labeled
+ * "earlier design"). Step 2
  * re-derives the paper from the recomputed commitment and the shipped bank.
  * Step 3 verifies the answer sheet's BitGraph, its binding to the fused
  * paper, and its place after the paper. Step 4 grades.
@@ -35,7 +43,16 @@ import { computeBankDigest, familyById, generatorSourceTar, isBank, type Bank } 
 import { ANCHOR_DIR, BASE_FLOOR_DIR, CEILING_DIR, CEILING_FILE, CLAIM, FLOOR_HEADER_FILE, bitgraphName, proofPageUrl, b64, blockTimeFromHeader, derivePaper, fromB64, headerHash, isPaper, paths, readBytes, readJson, type Paper } from "@mikeargento/exam-core";
 
 export type Verdict = "ACCEPT" | "REJECT" | "NO-EVIDENCE";
-export type LineState = "PASS" | "FAIL" | "NO-EVIDENCE" | "UNDETERMINED";
+/** NOT-CHECKED: evidence of an earlier design is in the folder and was left unread by choice; never a verdict either way. */
+export type LineState = "PASS" | "FAIL" | "NO-EVIDENCE" | "UNDETERMINED" | "NOT-CHECKED";
+
+/** The label every chain-based part of a folder carries in the verifier's output. */
+export const EARLIER_DESIGN = "earlier design";
+
+export interface VerifyOptions {
+  /** Check a carried Base ceiling (base-ceiling/ceiling.json) offline, as it was checked when written. Off by default: the verdict needs no chain. */
+  checkCeiling?: boolean;
+}
 export type Disagreed = "bank" | "paper" | "commitment" | "answers" | "order";
 
 export interface Line { step: 1 | 2 | 3 | 4; name: string; state: LineState; detail: string }
@@ -53,7 +70,7 @@ export interface FloorReport {
   timeWithheld?: string;
 }
 
-/** A Base ceiling checked offline from base-ceiling/ceiling.json: the Base block whose transaction carries the record. */
+/** A Base ceiling (an earlier design) checked offline from base-ceiling/ceiling.json, only on request: the Base block whose transaction carries the record. */
 export interface CeilingReport {
   blockNumber: number;
   blockHash: string;
@@ -73,8 +90,10 @@ export interface PositionReport {
   floor: FloorReport | null;
   /** Recorded: the validated AWS Nitro attestation's own time (unix ms), the instant the proof page leads with; null when it did not validate. */
   recordedAtMs: number | null;
-  /** The Base ceiling, when its file is in the folder and checks. */
+  /** The Base ceiling (an earlier design), when its file is in the folder, checking was asked for, and it checks. */
   ceiling: CeilingReport | null;
+  /** Whether a base-ceiling/ceiling.json is in the folder beside this proof, checked or not. */
+  ceilingCarried: boolean;
 }
 
 export interface QuestionReport {
@@ -242,25 +261,41 @@ async function ethereumFloorOf(step: 1 | 3, proof: BitGraphProof, signed: Signed
   return floor;
 }
 
-function positionOf(proof: BitGraphProof, floor: FloorReport | null, recordedAtMs: number | null, ceiling: CeilingReport | null): PositionReport {
+function positionOf(proof: BitGraphProof, floor: FloorReport | null, recordedAtMs: number | null, ceiling: { ceiling: CeilingReport | null; carried: boolean }): PositionReport {
   const counter = proof.commit.counter ?? "";
   return {
     bitgraph: bitgraphName(counter), proofUrl: proofPageUrl(proof),
     epochId: proof.commit.epochId ?? "", counter, slotCounter: proof.commit.slotCounter ?? null, chainId: (proof.commit as { chainId?: string }).chainId ?? null,
-    floor, recordedAtMs, ceiling,
+    floor, recordedAtMs, ceiling: ceiling.ceiling, ceilingCarried: ceiling.carried,
   };
 }
 
 /**
- * The ceiling step for one proof: base-ceiling/ceiling.json beside it, the
- * file the proof page downloads, checked offline by bitgraph-verify's
- * verifyCeiling against this proof and BitGraph's published writer. Its
- * absence is not a finding (the exam's claim stands on floors and order); a
- * file that is there and does not check is a contradiction.
+ * The ceiling as the verifiers read it. An absent base-ceiling/ceiling.json
+ * is no line at all. By default a carried one is one NOT-CHECKED line,
+ * labeled earlier design: the verdict needs no chain. With
+ * { checkCeiling: true } a carried one goes through ceilingStep, as before.
+ */
+export async function ceilingOf(step: 1 | 3, proof: BitGraphProof, file: string, what: string, opts: VerifyOptions = {}): Promise<{ ceiling: CeilingReport | null; carried: boolean; lines: Line[] }> {
+  const carried = existsSync(file);
+  if (!carried) return { ceiling: null, carried, lines: [] };
+  if (opts.checkCeiling === true) return { ...(await ceilingStep(step, proof, file, what)), carried };
+  return {
+    ceiling: null, carried,
+    lines: [{ step, name: `${whose(what)} ceiling (${EARLIER_DESIGN})`, state: "NOT-CHECKED", detail: `${CEILING_DIR}/${CEILING_FILE} beside the ${whose(what)} proof is in the folder and was not checked: a Base ceiling belongs to an earlier design, and the verdict does not depend on it (exam verify --check-ceiling checks it offline from the file)` }],
+  };
+}
+
+/**
+ * The ceiling check for one proof (an earlier design; run only on request):
+ * base-ceiling/ceiling.json beside it, the file the proof page downloaded,
+ * checked offline by bitgraph-verify's verifyCeiling against this proof and
+ * BitGraph's published writer. Its absence is not a finding; a file that is
+ * there and does not check is a contradiction.
  */
 export async function ceilingStep(step: 1 | 3, proof: BitGraphProof, file: string, what: string): Promise<{ ceiling: CeilingReport | null; lines: Line[] }> {
   const lines: Line[] = [];
-  const name = `${what} ceiling`;
+  const name = `${whose(what)} ceiling (${EARLIER_DESIGN})`;
   const sidecar = await readJson<CeilingSidecar>(file);
   if (sidecar === null) {
     lines.push({ step, name, state: "NO-EVIDENCE", detail: `no ${CEILING_DIR}/${CEILING_FILE} beside the ${whose(what)} proof; its Base ceiling is not in the folder` });
@@ -283,12 +318,15 @@ export async function ceilingStep(step: 1 | 3, proof: BitGraphProof, file: strin
 }
 
 /** The fused folders keep the paper's own proof beside it; a two-BitGraph folder never has one. */
-export async function verifyExam(root: string): Promise<ExamVerdict> {
+export async function verifyExam(root: string, opts: VerifyOptions = {}): Promise<ExamVerdict> {
   const fusedForm = existsSync(paths.paper.proof(root)) || existsSync(paths.paper.fused(root));
-  return fusedForm ? verifyFusedExam(root) : verifyBoundExam(root);
+  return fusedForm ? verifyFusedExam(root, opts) : verifyBoundExam(root, opts);
 }
 
-export async function verifyFusedExam(root: string): Promise<ExamVerdict> {
+/** A floor line of a fused folder, labeled: its floor block is an earlier design. */
+const earlier = (l: Line): Line => ({ ...l, name: `${l.name} (${EARLIER_DESIGN})` });
+
+export async function verifyFusedExam(root: string, opts: VerifyOptions = {}): Promise<ExamVerdict> {
   const lines: Line[] = [];
   const notes: string[] = [];
   const missing: string[] = [];
@@ -360,9 +398,9 @@ export async function verifyFusedExam(root: string): Promise<ExamVerdict> {
   const paperAttestation = await attestationLine(1, paperProof!, "paper");
   lines.push(...paperAttestation.lines);
   const paperStep = await floorStep(1, paperProof!, paths.paper.dir(root), "paper", paperAttestation.attestedAtMs);
-  lines.push(...paperStep.lines);
+  lines.push(...paperStep.lines.map(earlier));
   const paperFloor = paperStep.floor;
-  const paperCeiling = await ceilingStep(1, paperProof!, paths.paper.ceiling(root), "paper");
+  const paperCeiling = await ceilingOf(1, paperProof!, paths.paper.ceiling(root), "paper", opts);
   lines.push(...paperCeiling.lines);
   if (paperFloor === null && undetermined === null) undetermined = "The paper's proof carries no signed floor, so nothing can be said about a block it could not have existed before.";
   if (originFile !== null && !bytesEq(originFile, origin)) {
@@ -447,9 +485,9 @@ export async function verifyFusedExam(root: string): Promise<ExamVerdict> {
   const answersAttestation = await attestationLine(3, sheetProof!, "answers");
   lines.push(...answersAttestation.lines);
   const answersStep = await floorStep(3, sheetProof!, paths.answers.dir(root), "answers", answersAttestation.attestedAtMs);
-  lines.push(...answersStep.lines);
+  lines.push(...answersStep.lines.map(earlier));
   const answersFloor = answersStep.floor;
-  const answersCeiling = await ceilingStep(3, sheetProof!, paths.answers.ceiling(root), "answers");
+  const answersCeiling = await ceilingOf(3, sheetProof!, paths.answers.ceiling(root), "answers", opts);
   lines.push(...answersCeiling.lines);
   let refused = 0;
   if (sheet !== null) {
@@ -502,7 +540,8 @@ export async function verifyFusedExam(root: string): Promise<ExamVerdict> {
   const missingAttestation = lines.find((l) => l.state === "NO-EVIDENCE" && / attestation$/.test(l.name));
   if (undetermined === null && missingAttestation !== undefined) undetermined = `${missingAttestation.detail.charAt(0).toUpperCase()}${missingAttestation.detail.slice(1)}, so nothing ties its signature to the measured enclave.`;
   const verdict: Verdict = disagreed !== null ? "REJECT" : undetermined !== null ? "NO-EVIDENCE" : "ACCEPT";
-  const paperPos = positionOf(paperProof!, paperFloor, paperAttestation.attestedAtMs, paperCeiling.ceiling);
+  notes.push(`This folder is the fused form of September and October 2026, an ${EARLIER_DESIGN}: each proof signs a floor block on ${paperFloor?.chain === "base" ? "Base" : paperFloor?.chain === "ethereum" ? "Ethereum" : "a chain"}, read here from the block header carried in the folder. The two-BitGraph form that replaced it reads no chain.`);
+  const paperPos = positionOf(paperProof!, paperFloor, paperAttestation.attestedAtMs, paperCeiling);
   return {
     version: "exam-verdict/1",
     form: "fused",
@@ -515,7 +554,7 @@ export async function verifyFusedExam(root: string): Promise<ExamVerdict> {
     families,
     questions,
     paper: paperPos,
-    answers: positionOf(sheetProof!, answersFloor, answersAttestation.attestedAtMs, answersCeiling.ceiling),
+    answers: positionOf(sheetProof!, answersFloor, answersAttestation.attestedAtMs, answersCeiling),
     model: sheet?.model ?? null,
     lines,
     notes,

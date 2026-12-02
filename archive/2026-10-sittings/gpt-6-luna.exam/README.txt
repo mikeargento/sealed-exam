@@ -1,5 +1,7 @@
 The sealed exam
 
+Earlier design. Each proof in this folder signs a floor block on Base (base-floor/ beside it where carried), a design BitGraph no longer uses. The verifier checks those floors only from the headers in this folder, labels them "earlier design", and fetches nothing. The Base ceilings here (base-ceiling/) are the same earlier design: reported as present and not checked unless asked (exam verify --check-ceiling). Everything below is as recorded.
+
 These exact questions could not have existed before BitGraph #109 began.
 BitGraph #109 began after Base block 52276017.
 

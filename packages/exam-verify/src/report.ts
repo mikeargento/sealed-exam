@@ -5,13 +5,14 @@
  * Inline CSS, no scripts required (the one expander is a <details>), reads
  * correctly with CSS off because the document order IS the reading order:
  * verdict, score, the sentence, the two BitGraphs (each as its proof page
- * reads: floor, recorded, ceiling, and a link to that page), the model, the
+ * reads: bound counts (or an archived folder's floor), recorded, a carried
+ * ceiling labeled earlier design, and a link to that page), the model, the
  * families, one question, the claim boundary, the footer. Nothing else.
  *
  * Verified / Contradiction / No evidence never share a colour or a word.
  */
 import { blockName, formatUtc } from "@mikeargento/exam-core";
-import type { CeilingReport, ExamVerdict, FloorReport, PositionReport } from "./verify.js";
+import { EARLIER_DESIGN, type CeilingReport, type ExamVerdict, type FloorReport, type PositionReport } from "./verify.js";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -59,16 +60,16 @@ details pre { white-space: pre-wrap; background: #fff; border: 1px solid #000; p
 
 /** One BitGraph as its proof page reads: name (linked to that page), floor, recorded, ceiling. */
 function bitgraphBlock(unit: string, p: PositionReport, form: ExamVerdict["form"]): string {
-  const floor = p.floor === null ? "no floor in hand" : `after ${blockLink(p.floor, "mono")}, ${timeOf(p.floor)}`;
+  const floor = `${p.floor === null ? "no floor in hand" : `after ${blockLink(p.floor, "mono")}, ${timeOf(p.floor)}`} (${EARLIER_DESIGN})`;
   const bound = `nonce at count <span class="mono">${esc(p.slotCounter ?? "?")}</span>, digest at <span class="mono">${esc(p.counter)}</span>, one atomic action`;
   const recorded = p.recordedAtMs !== null ? `${esc(formatUtc(Math.floor(p.recordedAtMs / 1000)))}, the AWS Nitro attestation's time` : "no validated attestation time";
-  const ceiling = p.ceiling !== null ? `by ${ceilingLink(p.ceiling)}, header time ${esc(formatUtc(p.ceiling.time))}` : "not in this folder";
+  const ceiling = p.ceiling !== null ? `by ${ceilingLink(p.ceiling)}, header time ${esc(formatUtc(p.ceiling.time))} (${EARLIER_DESIGN})` : p.ceilingCarried === true ? `<span class="mono">base-ceiling/</span> in the folder, not checked (${EARLIER_DESIGN})` : null;
   return [
     `<div class="bitgraph">`,
     `<p class="name"><a href="${esc(p.proofUrl)}">${esc(p.bitgraph)}</a> <span class="unit">${esc(unit)}</span></p>`,
     form === "two-bitgraph" ? `<div class="row"><span class="k">Bound</span><span>${bound}</span></div>` : `<div class="row"><span class="k">Floor</span><span>${floor}</span></div>`,
     `<div class="row"><span class="k">Recorded</span><span>${recorded}</span></div>`,
-    form === "two-bitgraph" && p.ceiling === null && unit.startsWith("A") ? "" : `<div class="row"><span class="k">Ceiling</span><span>${ceiling}</span></div>`,
+    ceiling === null ? "" : `<div class="row"><span class="k">Ceiling</span><span>${ceiling}</span></div>`,
     `</div>`,
   ].join("");
 }
@@ -88,7 +89,7 @@ export function renderReport(v: ExamVerdict): string {
     const p = v.paper;
     parts.push(`<p class="sentence">${esc(v.claim.sentence).replace(esc(p.bitgraph), `<a href="${esc(p.proofUrl)}">${esc(p.bitgraph)}</a>`)}</p>`);
     if (v.form === "two-bitgraph" && v.claim.began) parts.push(`<p>${esc(v.claim.began)}</p>`);
-    else if (p.floor) parts.push(`<p>It began after ${blockLink(p.floor)}${p.floor.time !== null ? `, ${esc(formatUtc(p.floor.time))}` : ""}.</p>`);
+    else if (p.floor) parts.push(`<p>It began after ${blockLink(p.floor)}${p.floor.time !== null ? `, ${esc(formatUtc(p.floor.time))}` : ""} (a floor block: ${EARLIER_DESIGN}).</p>`);
   }
   if (v.paper || v.answers) {
     parts.push(`<div class="section"><h2>The two BitGraphs</h2>`);

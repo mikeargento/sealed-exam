@@ -1,5 +1,7 @@
 The sealed exam
 
+Earlier design. Each proof in this folder signs a floor block on Ethereum (ethereum-anchors/ beside it where carried), a design BitGraph no longer uses. The verifier checks those floors only from the headers in this folder, labels them "earlier design", and fetches nothing. Everything below is as recorded.
+
 These exact questions could not have existed before block 25962561.
 
 Paper: position 8552, not before block 25962561.

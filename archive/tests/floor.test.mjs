@@ -1,7 +1,12 @@
+// Copyright (c) Argento Computing Inc. Licensed under the MIT License. See LICENSE.
+
 /**
- * The floor step, both chains.
+ * Archive suite (an earlier design): the floor step of the fused folders,
+ * both chains. Not part of the default `npm test`; run `npm run test:archive`.
+ * Nothing here reaches the network: block headers come from files, and the
+ * one site route is a mock.
  *
- * Base: test-fixtures/base-floor/ holds trailer3.proof.json, a proof minted
+ * Base: archive/test-fixtures/base-floor/ holds trailer3.proof.json, a proof minted
  * by the real enclave app (enclave v10 code on the local harness, stubbed
  * NSM: its attestation is not a Nitro document) that signs commit.slotFloor
  * for Base mainnet block 52271417, and that block's real header
@@ -17,24 +22,23 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { BitGraphProof } from "@mikeargento/bitgraph-verify";
 import { FLOOR_HEADER_VERSION, floorEvidenceFor, writeFloorEvidence } from "@mikeargento/exam-core";
-import { floorStep, floorPhrase } from "../index.js";
+import { floorStep, floorPhrase } from "@mikeargento/exam-verify";
 
-const PKG = fileURLToPath(new URL("../../", import.meta.url));
-const FIX = join(PKG, "test-fixtures", "base-floor");
-/** An Ethereum-floored real folder (enclave v9): the September 2026 honest fixture, archived when the fixtures moved to the Base floor. */
-const HONEST = join(PKG, "..", "..", "archive", "2026-09-fixtures", "honest");
+const ARCHIVE = fileURLToPath(new URL("../", import.meta.url));
+const FIX = join(ARCHIVE, "test-fixtures", "base-floor");
+/** An Ethereum-floored real folder (enclave v9): the September 2026 honest fixture. */
+const HONEST = join(ARCHIVE, "2026-09-fixtures", "honest");
 
 const BLOCK = 52271417;
 const TS = 1791332181; // 1686789347 + 2 * 52271417
 const HASH = "0x71d926aeae9847fcc15fad2d4de8871923f56862d42db7a7463e95a838f8f9b0";
 
-const proof = async (): Promise<BitGraphProof> => JSON.parse(await readFile(join(FIX, "trailer3.proof.json"), "utf8")) as BitGraphProof;
-const headerHex = async (): Promise<string> => (await readFile(join(FIX, "floor-base-52271417.rlp.hex"), "utf8")).trim();
+const proof = async () => JSON.parse(await readFile(join(FIX, "trailer3.proof.json"), "utf8"));
+const headerHex = async () => (await readFile(join(FIX, "floor-base-52271417.rlp.hex"), "utf8")).trim();
 
 /** A unit directory with base-floor/floor-header.json in the audit's bitgraph-floor-header/1 shape, as the CLI writes it. */
-async function unit(file: Record<string, unknown> | null): Promise<string> {
+async function unit(file) {
   const dir = await mkdtemp(join(tmpdir(), "exam-floor-"));
   if (file !== null) {
     await mkdir(join(dir, "base-floor"), { recursive: true });
@@ -43,8 +47,8 @@ async function unit(file: Record<string, unknown> | null): Promise<string> {
   return dir;
 }
 
-const goodFile = async (): Promise<Record<string, unknown>> => ({ version: FLOOR_HEADER_VERSION, chain: "base", evmChainId: 8453, blockNumber: BLOCK, blockHash: HASH, blockTimestamp: TS, header: await headerHex() });
-const fails = <L extends { state: string }>(lines: L[]): L[] => lines.filter((l) => l.state === "FAIL");
+const goodFile = async () => ({ version: FLOOR_HEADER_VERSION, chain: "base", evmChainId: 8453, blockNumber: BLOCK, blockHash: HASH, blockTimestamp: TS, header: await headerHex() });
+const fails = (lines) => lines.filter((l) => l.state === "FAIL");
 
 test("Base floor: the header checks and its time is the floor", async () => {
   const dir = await unit(await goodFile());
@@ -94,11 +98,11 @@ test("Base floor: no header in the folder is NO-EVIDENCE for the time, never a f
 });
 
 test("NEGATIVE Base floor: the wrong header (an Ethereum block's) fails", async () => {
-  const eth = JSON.parse(await readFile(join(HONEST, "paper", "ethereum-anchors", "anchor-before-witness.json"), "utf8")) as { headerRlpHex: string };
+  const eth = JSON.parse(await readFile(join(HONEST, "paper", "ethereum-anchors", "anchor-before-witness.json"), "utf8"));
   const dir = await unit({ ...(await goodFile()), header: eth.headerRlpHex });
   const r = await floorStep(1, await proof(), dir, "paper", null);
   assert.equal(fails(r.lines).length, 1);
-  assert.match(fails(r.lines)[0]!.detail, /does not hash to the signed Base block hash/);
+  assert.match(fails(r.lines)[0].detail, /does not hash to the signed Base block hash/);
   assert.equal(r.floor?.time, null);
   await rm(dir, { recursive: true });
 });
@@ -110,7 +114,7 @@ test("NEGATIVE Base floor: the right header given as the wrong chain fails", asy
     const dir = await unit(file);
     const r = await floorStep(1, await proof(), dir, "paper", null);
     assert.equal(fails(r.lines).length, 1, String(chain));
-    assert.match(fails(r.lines)[0]!.detail, /given as an Ethereum block, and the proof signs a Base block/);
+    assert.match(fails(r.lines)[0].detail, /given as an Ethereum block, and the proof signs a Base block/);
     assert.equal(r.floor?.time, null);
     await rm(dir, { recursive: true });
   }
@@ -118,11 +122,11 @@ test("NEGATIVE Base floor: the right header given as the wrong chain fails", asy
 
 test("NEGATIVE Base floor: a signed time off Base's schedule fails before any header is read", async () => {
   const p = await proof();
-  (p.commit as unknown as { slotFloor: { blockTimestamp: number } }).slotFloor.blockTimestamp = TS + 2;
+  p.commit.slotFloor.blockTimestamp = TS + 2;
   const dir = await unit(await goodFile());
   const r = await floorStep(1, p, dir, "paper", null);
   assert.equal(fails(r.lines).length, 1);
-  assert.match(fails(r.lines)[0]!.detail, /not Base mainnet's schedule/);
+  assert.match(fails(r.lines)[0].detail, /not Base mainnet's schedule/);
   assert.equal(r.floor?.time, null);
   await rm(dir, { recursive: true });
 });
@@ -131,23 +135,23 @@ test("NEGATIVE Base floor: a file that names another block than its header fails
   const dir = await unit({ ...(await goodFile()), blockNumber: BLOCK + 1 });
   const r = await floorStep(1, await proof(), dir, "paper", null);
   assert.equal(fails(r.lines).length, 1);
-  assert.match(fails(r.lines)[0]!.detail, /names a different block/);
+  assert.match(fails(r.lines)[0].detail, /names a different block/);
   await rm(dir, { recursive: true });
 });
 
 test("NEGATIVE a proof that signs two floors floors nothing", async () => {
   const p = await proof();
-  (p.commit as unknown as Record<string, unknown>).slotAnchor = { counter: "1", blockNumber: 1, blockHash: HASH };
+  p.commit.slotAnchor = { counter: "1", blockNumber: 1, blockHash: HASH };
   const dir = await unit(await goodFile());
   const r = await floorStep(1, p, dir, "paper", null);
   assert.equal(r.floor, null);
   assert.equal(fails(r.lines).length, 1);
-  assert.match(fails(r.lines)[0]!.detail, /signs two floors/);
+  assert.match(fails(r.lines)[0].detail, /signs two floors/);
   await rm(dir, { recursive: true });
 });
 
 test("Ethereum floor: the honest fixture's paper reads as before", async () => {
-  const p = JSON.parse(await readFile(join(HONEST, "paper", "proof.json"), "utf8")) as BitGraphProof;
+  const p = JSON.parse(await readFile(join(HONEST, "paper", "proof.json"), "utf8"));
   const r = await floorStep(1, p, join(HONEST, "paper"), "paper", null);
   assert.deepEqual(r.lines.map((l) => `${l.name} ${l.state}`), ["paper floor witness PASS", "paper floor anchor PASS"]);
   assert.equal(r.floor?.chain, "ethereum");
@@ -157,7 +161,7 @@ test("Ethereum floor: the honest fixture's paper reads as before", async () => {
 });
 
 test("NEGATIVE Ethereum floor: a Base header file beside an Ethereum-floored proof is not its evidence", async () => {
-  const p = JSON.parse(await readFile(join(HONEST, "paper", "proof.json"), "utf8")) as BitGraphProof;
+  const p = JSON.parse(await readFile(join(HONEST, "paper", "proof.json"), "utf8"));
   const dir = await unit(await goodFile());
   const r = await floorStep(1, p, dir, "paper", null);
   assert.equal(r.floor?.chain, "ethereum");
@@ -168,8 +172,8 @@ test("NEGATIVE Ethereum floor: a Base header file beside an Ethereum-floored pro
 
 test("the core writes base-floor/floor-header.json from the site's route, checked; the verifier reads it back", async () => {
   const header = await headerHex();
-  const asked: string[] = [];
-  const site: typeof fetch = async (input) => {
+  const asked = [];
+  const site = async (input) => {
     const url = String(input);
     asked.push(url);
     if (url.includes("/api/proofs/floor-header?")) return new Response(JSON.stringify({ chain: "base", blockNumber: BLOCK, blockHash: HASH, blockTimestamp: TS, header }), { status: 200 });
@@ -182,7 +186,7 @@ test("the core writes base-floor/floor-header.json from the site's route, checke
   assert.equal(ev.time, TS);
   const dir = await mkdtemp(join(tmpdir(), "exam-floor-"));
   await writeFloorEvidence(dir, ev);
-  const written = JSON.parse(await readFile(join(dir, "base-floor", "floor-header.json"), "utf8")) as Record<string, unknown>;
+  const written = JSON.parse(await readFile(join(dir, "base-floor", "floor-header.json"), "utf8"));
   assert.deepEqual(written, await goodFile());
   await assert.rejects(readFile(join(dir, "ethereum-anchors", "anchors-status.json")));
   const r = await floorStep(1, await proof(), dir, "paper", null);
@@ -192,12 +196,12 @@ test("the core writes base-floor/floor-header.json from the site's route, checke
 });
 
 test("NEGATIVE the core writes nothing when the site's header does not check", async () => {
-  const eth = JSON.parse(await readFile(join(HONEST, "paper", "ethereum-anchors", "anchor-before-witness.json"), "utf8")) as { headerRlpHex: string };
+  const eth = JSON.parse(await readFile(join(HONEST, "paper", "ethereum-anchors", "anchor-before-witness.json"), "utf8"));
   for (const answer of [
     new Response(JSON.stringify({ chain: "base", blockNumber: BLOCK, blockHash: HASH, blockTimestamp: TS, header: eth.headerRlpHex }), { status: 200 }),
     new Response(JSON.stringify({ error: "no saved header for that Base block" }), { status: 404 }),
   ]) {
-    const site: typeof fetch = async () => answer;
+    const site = async () => answer;
     const ev = await floorEvidenceFor({ baseUrl: "https://example.invalid", fetch: site }, await proof());
     assert.deepEqual(ev.files, []);
     assert.equal(ev.time, null);
@@ -211,7 +215,7 @@ test("NEGATIVE the core writes nothing when the site's header does not check", a
 
 test("a re-export that cannot fetch the header keeps the one already in the folder", async () => {
   const dir = await unit(await goodFile());
-  const site: typeof fetch = async () => new Response("{}", { status: 503 });
+  const site = async () => new Response("{}", { status: 503 });
   await writeFloorEvidence(dir, await floorEvidenceFor({ baseUrl: "https://example.invalid", fetch: site }, await proof()));
   const r = await floorStep(1, await proof(), dir, "paper", null);
   assert.equal(r.floor?.time, TS);

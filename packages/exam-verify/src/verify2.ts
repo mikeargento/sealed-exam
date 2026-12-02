@@ -8,6 +8,12 @@
  *                            same atomic action, seeds the paper.
  *   B   answers/proof.json   binds answers/answers.json, which names the paper's digest and A's proof hash.
  *
+ * No chain is read. Each bind's time is its AWS Nitro attestation's own
+ * signed time. A Base ceiling (answers/base-ceiling/, an earlier design
+ * carried by sittings up to 24 October 2026) is reported as present and not
+ * checked unless { checkCeiling: true } asks for it; the verdict never
+ * depends on it by default.
+ *
  * Step 1 checks A in full with bitgraph-verify's verifyAttested (signature,
  * AWS Nitro attestation over the signed body, a published BitGraph enclave
  * image, the atomic form) against the request's bytes, and the bank it names.
@@ -19,7 +25,7 @@ import { canonicalize, verifyAttested } from "@mikeargento/bitgraph-verify";
 import type { BitGraphProof } from "@mikeargento/bitgraph-verify";
 import { computeBankDigest, familyById, generatorSourceTar, isBank, type Bank } from "@mikeargento/exam-bank";
 import { CLAIM_2, bitgraphName, b64, derivePaperFromNonce, formatUtc, isPaper2, isRequest, paths, proofHashOf, proofPageUrl, readBytes, readJson, type LedgerProof, type Paper2 } from "@mikeargento/exam-core";
-import { ceilingStep, type CeilingReport, type Disagreed, type ExamVerdict, type Line, type PositionReport, type QuestionReport, type Verdict } from "./verify.js";
+import { ceilingOf, type CeilingReport, type Disagreed, type ExamVerdict, type Line, type PositionReport, type QuestionReport, type Verdict, type VerifyOptions } from "./verify.js";
 
 interface Sheet2 {
   version: "exam-answers/2";
@@ -75,16 +81,16 @@ async function bindStep(step: 1 | 3, proof: LedgerProof, bytes: Uint8Array, what
   return { lines, ok: true, attestedAtMs: r.attestedAtMs };
 }
 
-function positionOf(proof: LedgerProof, recordedAtMs: number | null, ceiling: CeilingReport | null): PositionReport {
+function positionOf(proof: LedgerProof, recordedAtMs: number | null, ceiling: { ceiling: CeilingReport | null; carried: boolean }): PositionReport {
   const counter = proof.commit.counter ?? "";
   return {
     bitgraph: bitgraphName(counter), proofUrl: proofPageUrl(proof),
     epochId: proof.commit.epochId ?? "", counter, slotCounter: proof.commit.slotCounter ?? null, chainId: (proof.commit as { chainId?: string }).chainId ?? null,
-    floor: null, recordedAtMs, ceiling,
+    floor: null, recordedAtMs, ceiling: ceiling.ceiling, ceilingCarried: ceiling.carried,
   };
 }
 
-export async function verifyBoundExam(root: string): Promise<ExamVerdict> {
+export async function verifyBoundExam(root: string, opts: VerifyOptions = {}): Promise<ExamVerdict> {
   const lines: Line[] = [];
   const notes: string[] = [];
   const missing: string[] = [];
@@ -131,8 +137,8 @@ export async function verifyBoundExam(root: string): Promise<ExamVerdict> {
   const bankOk = computeBankDigest(theBank) === theBank.bankDigestB64 && tarDigest === theBank.generatorTarDigestB64;
   if (bankOk) lines.push({ step: 1, name: "bank digest", state: "PASS", detail: `bank/bank.json recomputes to ${theBank.bankDigestB64.slice(0, 12)}… from its content and bank/generator.tar` });
   else { lines.push({ step: 1, name: "bank digest", state: "FAIL", detail: "bank/bank.json's digest does not recompute from its content and bank/generator.tar" }); fail("bank", "The bank in the folder does not recompute to the digest it claims."); }
-  // A carries no ceiling of its own (only B is queued for Base); a file, if one is put there, is checked.
-  const aCeiling = (await readBytes(paths.request.ceiling(root))) === null ? { ceiling: null, lines: [] as Line[] } : await ceilingStep(1, A, paths.request.ceiling(root), "A");
+  // A never carried a ceiling; a file, if one is put there, is treated as B's is.
+  const aCeiling = await ceilingOf(1, A, paths.request.ceiling(root), "A", opts);
   lines.push(...aCeiling.lines.map(named));
 
   // ── step 2: the paper, re-derived from A's nonce ────────────────────────
@@ -187,7 +193,7 @@ export async function verifyBoundExam(root: string): Promise<ExamVerdict> {
   const b = await bindStep(3, B, sheetBytes!, "B's", "answers/answers.json");
   lines.push(...b.lines);
   if (!b.ok && b.lines.some((l) => l.state === "FAIL")) fail("answers", `BitGraph B does not verify as the bind of answers/answers.json: ${b.lines.find((l) => l.state === "FAIL")!.detail}.`);
-  const bCeiling = await ceilingStep(3, B, paths.answers.ceiling(root), "B");
+  const bCeiling = await ceilingOf(3, B, paths.answers.ceiling(root), "B", opts);
   lines.push(...bCeiling.lines.map(named));
   if (sheet !== null) {
     const paperDigest = b64(sha256(paperBytes!));
@@ -253,8 +259,8 @@ export async function verifyBoundExam(root: string): Promise<ExamVerdict> {
     score,
     families,
     questions,
-    paper: positionOf(A, a.attestedAtMs, aCeiling.ceiling),
-    answers: positionOf(B, b.attestedAtMs, bCeiling.ceiling),
+    paper: positionOf(A, a.attestedAtMs, aCeiling),
+    answers: positionOf(B, b.attestedAtMs, bCeiling),
     model: sheet?.model ?? null,
     lines,
     notes,

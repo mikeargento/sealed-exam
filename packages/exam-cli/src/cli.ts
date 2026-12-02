@@ -8,8 +8,10 @@
  *   exam ask       --provider p --model m [--name n] [--no-raw]
  *                                                   asks the model; BitGraph B: binds the answer sheet
  *   exam grade     [--name n]                       the score, by the verifier's own step 4
- *   exam export    <name>                           completes <name>.exam/ (generator source, Base ceilings, README)
- *   exam verify    <folder> [--json]                offline; writes verdict.json and report.html beside the files
+ *   exam export    <name>                           completes <name>.exam/ (generator source, README)
+ *   exam verify    <folder> [--json] [--check-ceiling]
+ *                                                   offline, no chain; writes verdict.json and report.html beside the files.
+ *                                                   --check-ceiling also checks a carried Base ceiling (an earlier design) from its file
  *   exam selftest
  *   exam run       --provider p --model m --name n  paper → ask → export → verify → report
  *
@@ -22,7 +24,7 @@ import { stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { generatorSourceTar, loadBank, packageRoot as bankRoot } from "@mikeargento/exam-bank";
 import { PROVIDERS, askAndSeal, type ProviderId } from "@mikeargento/exam-ask";
-import { CEILING_DIR, CLAIM_2, bind, bitgraphName, derivePaperFromNonce, fetchCeiling, makeRequest, formatUtc, paths, proofPageUrl, readBytes, readJson, writeBytes, writeCeiling, writeJson, type LedgerProof, type Transport } from "@mikeargento/exam-core";
+import { CLAIM_2, bind, bitgraphName, derivePaperFromNonce, makeRequest, formatUtc, paths, proofPageUrl, readBytes, readJson, writeBytes, writeJson, type LedgerProof, type Transport } from "@mikeargento/exam-core";
 import { renderReport, renderText, verifyExam, bitgraphLines, labels, type ExamVerdict } from "@mikeargento/exam-verify";
 import { selftest } from "./selftest.js";
 
@@ -32,11 +34,12 @@ const USAGE = `exam: the sealed exam
   exam ask       --provider anthropic|openai|google|openrouter --model <id> [--name n] [--no-raw]
   exam grade     [--name n]
   exam export    <name>
-  exam verify    <folder> [--json]
+  exam verify    <folder> [--json] [--check-ceiling]
   exam selftest
   exam run       --provider p --model m --name n [--no-raw] [--json]
 
-Options: --name (default exam-run) names <name>.exam/; --base-url overrides https://bitgraph.ing; --json prints the verdict object.
+Options: --name (default exam-run) names <name>.exam/; --base-url overrides https://bitgraph.ing; --json prints the verdict object;
+--check-ceiling (verify) also checks a carried Base ceiling, an earlier design, offline from its file. By default no chain is read.
 Exit codes: 0 ACCEPT, 1 REJECT, 2 NO-EVIDENCE, 3 error, 64 usage.
 `;
 
@@ -46,7 +49,7 @@ function parseArgs(argv: string[]): Args {
   const [command = "", ...rest] = argv;
   const positional: string[] = [];
   const flags = new Map<string, string | true>();
-  const boolean = new Set(["json", "no-raw", "help"]);
+  const boolean = new Set(["json", "no-raw", "help", "check-ceiling"]);
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
     if (a.startsWith("--")) {
@@ -110,16 +113,9 @@ async function ask(root: string, t: Transport, provider: ProviderId, model: stri
 
 // ── export ──────────────────────────────────────────────────────────────────
 
-async function exportFolder(root: string, t: Transport): Promise<void> {
+async function exportFolder(root: string): Promise<void> {
   if ((await readBytes(paths.bank.tar(root))) === null) await writeBytes(paths.bank.tar(root), await generatorSourceTar());
   if ((await readBytes(paths.bank.json(root))) === null) { const b = await readBytes(join(bankRoot(), "bank.json")); if (b !== null) await writeBytes(paths.bank.json(root), b); }
-  // B is bound with `ceiling: true`; its Base ceiling is written a little after the bind.
-  const B0 = await readJson<LedgerProof>(paths.answers.proof(root));
-  if (B0 !== null) {
-    const ceiling = await fetchCeiling(t, B0);
-    await writeCeiling(paths.answers.dir(root), ceiling);
-    if (ceiling.sidecar === null && (await readJson(paths.answers.ceiling(root))) === null) say(`B's Base ceiling is not in the folder yet (${ceiling.note ?? "not fetched"}); run export again to add it.`);
-  }
   const A = await readJson<LedgerProof>(paths.request.proof(root));
   const B = await readJson<LedgerProof>(paths.answers.proof(root));
   const line = (p: LedgerProof | null) => (p ? `${bitgraphName(p.commit.counter ?? "?")}, ${proofPageUrl(p)}` : "not in this folder yet");
@@ -139,10 +135,10 @@ async function exportFolder(root: string, t: Transport): Promise<void> {
     "  request/   request.json (this sitting's request, naming the bank by digest: BitGraph A's bytes), proof.json (A)",
     "  bank/      bank.json (the public item bank), generator.tar (its generator source)",
     "  paper/     paper.json (the 20 questions, derived from A's nonce and the bank; anyone re-derives it, so it is not bound itself)",
-    `  answers/   answers.json (the model's answers, naming the paper's digest and A's proof hash: BitGraph B's bytes), proof.json (B), ${CEILING_DIR}/ (B's Base ceiling)`,
+    "  answers/   answers.json (the model's answers, naming the paper's digest and A's proof hash: BitGraph B's bytes), proof.json (B)",
     "  raw/       one file per question: the request sent and the reply received, verbatim",
     "",
-    "To check it, offline: `node verifier/exam.mjs verify <this folder>` from the package this came in, or `exam verify <this folder>` from @mikeargento/exam-cli. Or drop the folder on bitgraph.ing.",
+    "To check it, offline and with no blockchain: `node verifier/exam.mjs verify <this folder>` from the package this came in, or `exam verify <this folder>` from @mikeargento/exam-cli. Or drop the folder on bitgraph.ing.",
     "Spec: @mikeargento/exam-core SPEC.md.",
   ].join("\n");
   await writeBytes(paths.readme(root), `${readme}\n`);
@@ -150,8 +146,8 @@ async function exportFolder(root: string, t: Transport): Promise<void> {
 
 // ── verify ──────────────────────────────────────────────────────────────────
 
-async function verify(root: string, json: boolean): Promise<ExamVerdict> {
-  const v = await verifyExam(root);
+async function verify(root: string, json: boolean, checkCeiling: boolean): Promise<ExamVerdict> {
+  const v = await verifyExam(root, { checkCeiling });
   await writeJson(paths.verdict(root), v);
   await writeBytes(paths.report(root), renderReport(v));
   process.stdout.write(json ? `${JSON.stringify(v, null, 2)}\n` : renderText(v));
@@ -184,7 +180,7 @@ async function main(): Promise<number> {
     case "export": {
       const target = args.positional[0] ?? name;
       const root = paths.root(target);
-      await exportFolder(root, t);
+      await exportFolder(root);
       say(`Folder ready: ${relative(process.cwd(), root)}`);
       return 0;
     }
@@ -193,7 +189,7 @@ async function main(): Promise<number> {
       if (!folder) { process.stderr.write(USAGE); return 64; }
       const root = paths.root(folder);
       if (!(await stat(root).then((s) => s.isDirectory()).catch(() => false))) { process.stderr.write(`error: no folder at ${root}\n`); return 3; }
-      const v = await verify(root, json);
+      const v = await verify(root, json, args.flags.get("check-ceiling") === true);
       return v.exitCode;
     }
     case "selftest": { return await selftest(); }
@@ -204,7 +200,7 @@ async function main(): Promise<number> {
       const root = paths.root(name);
       await paper(root, t);
       await ask(root, t, provider as ProviderId, model, args.flags.get("no-raw") !== true);
-      await exportFolder(root, t);
+      await exportFolder(root);
       const v = await verifyExam(root);
       await writeJson(paths.verdict(root), v);
       await writeBytes(paths.report(root), renderReport(v));
@@ -215,7 +211,7 @@ async function main(): Promise<number> {
         if (v.claim.sentence) say(v.claim.sentence);
         const [first, second] = labels(v);
         if (v.claim.began) say(v.claim.began);
-        if (v.paper) for (const l of bitgraphLines(first, v.paper, v.form)) if (!(v.form === "two-bitgraph" && v.paper.ceiling === null && l.startsWith("  ceiling"))) say(l);
+        if (v.paper) for (const l of bitgraphLines(first, v.paper, v.form)) say(l);
         if (v.answers) for (const l of bitgraphLines(second, v.answers, v.form)) say(l);
       }
       if (process.platform === "darwin" && !json && !process.env.EXAM_NO_OPEN) spawn("open", [paths.report(root)], { detached: true, stdio: "ignore" }).unref();

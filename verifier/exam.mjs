@@ -2,15 +2,18 @@
 /**
  * The exam verifier, with the network nailed shut.
  *
- *   node verifier/exam.mjs verify demo/claude-sonnet-5.exam
- *   node verifier/exam.mjs verify demo/claude-sonnet-5.exam --json
+ *   node verifier/exam.mjs verify demo/claude-haiku-4-5.exam
+ *   node verifier/exam.mjs verify demo/claude-haiku-4-5.exam --json
  *
  * This is `exam verify` from the vendored @mikeargento/exam-cli, run in a
  * process where fetch, sockets and HTTP requests all throw. The verifier
  * never asks for them; this wrapper makes that a fact you can see rather
  * than a sentence you have to take. Everything is recomputed from the
  * files in the folder: signatures, the Nitro attestation chain to the AWS
- * root, the floor block's header, the seed, the paper, the grade.
+ * root, the published enclave measurement, the seed, the paper, the grade.
+ * No blockchain is read. (--check-ceiling also checks a carried Base
+ * ceiling, an earlier design, from its file; archived fused folders still
+ * check their floor block's header from the folder, labeled the same way.)
  *
  * Exit codes: 0 ACCEPT, 1 REJECT, 2 NO-EVIDENCE, 3 error.
  */
@@ -31,7 +34,7 @@ https.request = closed("https.request");
 
 const args = process.argv.slice(2);
 if (args[0] !== "verify" && args[0] !== "selftest") {
-  process.stderr.write("usage: node verifier/exam.mjs verify <folder> [--json]\n       node verifier/exam.mjs selftest\n");
+  process.stderr.write("usage: node verifier/exam.mjs verify <folder> [--json] [--check-ceiling]\n       node verifier/exam.mjs selftest\n");
   process.exitCode = 64;
 } else {
   process.argv = [process.argv[0], "exam", ...args];

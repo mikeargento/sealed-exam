@@ -8,20 +8,18 @@
  *   request/   request.json (BitGraph A's bytes: exam-request/1, naming the bank by digest), proof.json (A)
  *   bank/      bank.json, generator.tar (the source its digest covers)
  *   paper/     paper.json: exam-paper/2, derived from A's nonce and the bank; not bound itself (anyone re-derives it)
- *   answers/   answers.json (BitGraph B's bytes: names the paper's digest and A's proof hash), proof.json (B),
- *              base-ceiling/ceiling.json when written
+ *   answers/   answers.json (BitGraph B's bytes: names the paper's digest and A's proof hash), proof.json (B)
  *   raw/       q01.json … one file per question, digests named in answers.json
  *   README.txt the claim boundary
  *
- * base-ceiling/ceiling.json is B's Base ceiling (bitgraph-ceiling/1, the file
- * the proof page downloads): the Base block whose transaction carries the
- * record. B is bound with `ceiling: true`, so the host queues it for Base; it is
- * written a little after the bind, and `exam export` again adds it.
- *
- * Folders made before 2026-10-18 are the fused form: paper/ holds
- * new-file/paper.fused.json and the paper's own proof.json, and each unit's
- * floor evidence sits beside its proof (base-floor/ or ethereum-anchors/).
- * They verify as they did; nothing new is written in that form.
+ * Earlier designs, still read: sittings up to 24 October 2026 carry
+ * answers/base-ceiling/ceiling.json, B's Base ceiling (bitgraph-ceiling/1).
+ * Nothing new is written there, and the verifier reports it as present and
+ * not checked unless asked. Folders made before 2026-10-18 are the fused
+ * form: paper/ holds new-file/paper.fused.json and the paper's own
+ * proof.json, and each unit's floor evidence sits beside its proof
+ * (base-floor/ or ethereum-anchors/). They verify as they did; nothing new
+ * is written in that form.
  */
 import { statSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";

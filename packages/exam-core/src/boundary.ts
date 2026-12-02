@@ -8,16 +8,16 @@
  *                                digest at N+1, signed and attested together. The nonce (commit.nonceB64)
  *                                is revealed only in the proof, so nobody knew it before the BitGraph existed.
  *     A      the sitting's request (exam-request/1), naming the bank by digest. A's nonce seeds the paper (seed.ts, exam/2).
- *     B      the answer sheet, naming the paper's digest and A's proof hash; bound with `ceiling: true`, so the
- *            host queues its proof hash for a Base ceiling (opt-in since 2026-10-18).
+ *     B      the answer sheet, naming the paper's digest and A's proof hash.
  *
  * Every proof that comes back is checked with bitgraph-verify's verifyAttested
  * (signature, AWS Nitro attestation over the signed body, a published BitGraph
  * enclave image, the atomic form) before it is written anywhere.
  *
- * The read routes below (floor headers, Ethereum anchors, ceilings) are the
- * evidence an `exam export` adds beside a proof: the Base ceiling for every
- * unit, and the floors of the fused folders made before 2026-10-18.
+ * The read routes below (floor headers, Ethereum anchors, Base ceilings) belong
+ * to earlier designs: the floors of the fused folders made before 2026-10-18,
+ * and the Base ceiling the sittings up to 24 October 2026 carried. Nothing
+ * in the exam calls them now; they stay for re-reading those folders' evidence.
  */
 import { sha256 } from "@noble/hashes/sha256";
 import { BASE_MAINNET_CHAIN_ID, BITGRAPH_CEILING_WRITER, checkFloorHeader, computeProofHash, evmHexToBytes, onBaseSchedule, signedFloorOf as verifySignedFloorOf, verifyAttested, verifyCeiling } from "@mikeargento/bitgraph-verify";
@@ -160,8 +160,8 @@ export async function checkBound(proof: LedgerProof, bytes: Uint8Array): Promise
  * Bind bytes as one BitGraph: only their SHA-256 leaves this machine. A lost
  * answer is never retried blindly: the enclave may have bound it. With
  * `readBack` (bytes unique to this sitting: the request, the sheet) the proof
- * is read back by digest instead. `ceiling` asks the host to queue the proof
- * for its Base ceiling.
+ * is read back by digest instead. `ceiling` (an earlier design; the exam no
+ * longer sets it) asked the host to queue the proof for a Base ceiling.
  */
 export async function bind(t: Transport, bytes: Uint8Array, opts: { readBack?: boolean; ceiling?: boolean } = {}): Promise<Bound> {
   const digestB64 = b64(sha256(bytes));

@@ -1,8 +1,8 @@
 # The sealed exam: derivation spec (`exam/2`, bank `exam-bank/1`)
 
 Everything a verifier needs to re-derive a paper from a proof, in any language. Nothing here
-depends on a library whose output could move. Section 7 keeps `exam/1`, the derivation of the
-archived folders made before 2026-10-18.
+depends on a library whose output could move, and nothing here reads a blockchain. Section 7
+keeps `exam/1`, the derivation of the archived folders made before 2026-10-18 (an earlier design).
 
 ## 1. Inputs
 
@@ -114,8 +114,7 @@ SHA-256 of the full signed body), and a PCR0 among BitGraph's published images.
 
   `artifact.digestB64` = SHA-256 of those bytes; the sitting id makes them, and so A's digest, unique
   to the sitting. `bankDigestB64` must equal `bank/bank.json`'s. Its nonce is section 1's input.
-- **B** binds `answers/answers.json`, bound with `"ceiling": true` beside the digests so the host
-  queues its proof hash for a Base ceiling, the canonical JSON of
+- **B** binds `answers/answers.json`, the canonical JSON of
 
   ```json
   { "version": "exam-answers/2", "paperDigestB64": "<SHA-256 of paper/paper.json>",
@@ -129,15 +128,21 @@ SHA-256 of the full signed body), and a PCR0 among BitGraph's published images.
 - **Order**: A and B carry the same `commit.epochId` and `commit.chainId`, and B's
   `commit.slotCounter` (its nonce's count) is greater than A's `commit.counter`. Counts do not
   compare across epochs: a pair in two epochs is undetermined, not false.
-- **Time**: there is no floor block. The instant each was bound is its attestation document's own
-  signed time, printed with that root ("by the AWS Nitro attestation's signed clock"). B's Base
-  ceiling, when `answers/base-ceiling/ceiling.json` (bitgraph-ceiling/1) is carried and checks with
-  `verifyCeiling`, prints as "existed by Base block M (header time T)".
+- **Time**: no blockchain is involved. The time each BitGraph shows is the AWS-attested time in its
+  attestation document, printed with that root ("by the AWS Nitro attestation's signed clock").
+- **Earlier design: the Base ceiling.** Sittings up to 24 October 2026 bound B with `"ceiling": true`
+  beside the digests, and carry `answers/base-ceiling/ceiling.json` (bitgraph-ceiling/1): a Base
+  transaction carrying B's proof hash. It is not part of the claim. A verifier reports it as
+  present and not checked, and the verdict does not depend on it. On request
+  (`exam verify --check-ceiling`) it is checked offline with `verifyCeiling` from the file, and
+  prints as "existed by Base block M (header time T)".
 
-## 7. `exam/1`: the archived folders (before 2026-10-18)
+## 7. `exam/1`: the archived folders (before 2026-10-18, an earlier design)
 
 The September and 7 October 2026 sittings derived the paper from a held position's commitment,
-not from a nonce. Everything above holds with these differences.
+not from a nonce, and each proof signed a floor block on a blockchain. Everything above holds with
+these differences. A verifier labels the floor checks below "earlier design" and reads them only
+from the headers carried in the folder.
 
 - **Input**: `commitment = SHA-256("bitgraph-fuse/1" || 0x00 || slotRecordHash || nonce)`, where
   `slotRecordHash` is SHA-256 of the canonical JSON of the paper proof's slot record without
@@ -150,7 +155,7 @@ not from a nonce. Everything above holds with these differences.
   `attribution` is `{ name: "bitgraph-fuse/1", title: "trailer/1", message: <SHA-256 of the paper JSON, base64> }`.
 - **Answers**: `exam-answers/1`, with no `a` member; `paperDigestB64` names the trailered bytes.
   Its `commit.counter` exceeds the paper's on the same `epochId` and `chainId`.
-- **Floors**: each proof signs one floor, read with `signedFloorOf`. Base (from 2026-10-07):
+- **Floors** (earlier design): each proof signs one floor, read with `signedFloorOf`. Base (from 2026-10-07):
   `commit.slotFloor { chain: "base", evmChainId: 8453, blockNumber, blockHash, blockTimestamp }`,
   checked against `base-floor/floor-header.json` (`bitgraph-floor-header/1`: keccak-256 of the header
   is `blockHash`, its number and time are the signed ones, the time is Base mainnet's schedule

@@ -2,13 +2,13 @@
 
 /**
  * `exam selftest`: the fixtures under fixtures/ (the two-BitGraph form),
- * and, in a clone or the release zip, the fused fixtures under
- * archive/2026-09-fixtures and archive/2026-10-fixtures, each with its
- * expected verdict in its FIXTURE.txt; plus the DRBG vectors, the exam/2
- * seed vector, a determinism pass, and the sandbox fences. Prints "N self-tests passed" in the TRACE demo's style
+ * each with its expected verdict in its FIXTURE.txt, verified with no chain
+ * read; plus the DRBG vectors, the exam/2 seed vector, a determinism pass,
+ * and the sandbox fences. The archived fused fixtures, whose floors are
+ * chain blocks (an earlier design), are checked by the repository's archive
+ * suite (`npm run test:archive`), not here. Prints "N self-tests passed" in the TRACE demo's style
  * and fails loudly on the first that does not.
  */
-import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,16 +25,6 @@ const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "
 
 export function fixturesDir(): string {
   return join(fileURLToPath(new URL("./", import.meta.url)), "..", "fixtures");
-}
-
-/**
- * The archived fixtures, named rather than searched for: in a clone this package is packages/exam-cli,
- * so archive/ is three levels up; in the release zip it is verifier/node_modules/@mikeargento/exam-cli,
- * five levels up. Published alone on npm it has neither, and only its own fixtures run.
- */
-export function archivedFixtureDirs(): string[] {
-  const archive = [join(fixturesDir(), "..", "..", "..", "archive"), join(fixturesDir(), "..", "..", "..", "..", "..", "archive")].find((d) => existsSync(d));
-  return archive === undefined ? [] : ["2026-09-fixtures", "2026-10-fixtures"].map((d) => join(archive, d)).filter((d) => existsSync(d));
 }
 
 export async function selftest(): Promise<number> {
@@ -91,12 +81,12 @@ export async function selftest(): Promise<number> {
     if (await spec.check("function f(xs) { for(;;){} }", d.canonical[i]!)) return fail("sandbox did not stop a hang");
     ok("the sandbox refuses filesystem access and stops a hang");
   }
-  // fixtures: the two-BitGraph ones, then the archived fused ones
+  // fixtures: the two-BitGraph ones
   const roots: Array<{ name: string; root: string }> = [];
-  for (const [dir, prefix] of [[fixturesDir(), ""], ...archivedFixtureDirs().map((d) => [d, `${d.split("/").pop()}/`])] as Array<[string, string]>) {
+  {
     let names: string[] = [];
-    try { names = (await readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort(); } catch { names = []; }
-    for (const n of names) roots.push({ name: `${prefix}${n}`, root: join(dir, n) });
+    try { names = (await readdir(fixturesDir(), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort(); } catch { names = []; }
+    for (const n of names) roots.push({ name: n, root: join(fixturesDir(), n) });
   }
   for (const { name, root } of roots) {
     let readme = "";

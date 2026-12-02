@@ -1,8 +1,8 @@
 // Copyright (c) Argento Computing Inc. Licensed under the MIT License. See LICENSE.
 
-/** The verdict for a terminal: the two BitGraphs (floor, recorded, ceiling), score, the boundary. No durations. */
+/** The verdict for a terminal: the two BitGraphs (bound counts, recorded), score, the boundary. No durations. Chain parts of old folders say "earlier design". */
 import { blockName, formatUtc } from "@mikeargento/exam-core";
-import type { ExamVerdict, FloorReport, PositionReport } from "./verify.js";
+import { EARLIER_DESIGN, type ExamVerdict, type FloorReport, type PositionReport } from "./verify.js";
 
 /** "not before Base block N (header time T)"; an Ethereum floor (papers before 2026-10-07) is "Ethereum block N". */
 export function floorPhrase(f: FloorReport | null): string {
@@ -12,13 +12,20 @@ export function floorPhrase(f: FloorReport | null): string {
   return f.timeWithheld !== undefined ? `not before ${block} (header time withheld: stamped after the attestation)` : `not before ${block} (header time not in hand)`;
 }
 
-/** One BitGraph as its proof page reads: the name and link, then floor (fused form) or the bind's two counts, recorded, ceiling. */
+/** The ceiling row: only when a base-ceiling/ is in the folder, always labeled an earlier design. */
+export function ceilingPhrase(p: PositionReport): string | null {
+  if (p.ceiling !== null) return `existed by ${blockName(p.ceiling.blockNumber, "base")} (header time ${formatUtc(p.ceiling.time)}); ${EARLIER_DESIGN}`;
+  return p.ceilingCarried === true ? `base-ceiling/ in the folder, not checked (${EARLIER_DESIGN})` : null;
+}
+
+/** One BitGraph as its proof page reads: the name and link, then floor (fused form, an earlier design) or the bind's two counts, recorded, and a carried ceiling. */
 export function bitgraphLines(label: string, p: PositionReport, form: ExamVerdict["form"] = "fused"): string[] {
   const out = [`${label}: ${p.bitgraph}  ${p.proofUrl}`];
   if (form === "two-bitgraph") out.push(`  bound     nonce at count ${p.slotCounter ?? "?"}, digest at ${p.counter}, one atomic action, epoch ${p.epochId.slice(0, 12)}…`);
-  else out.push(`  floor     ${floorPhrase(p.floor)}`);
+  else out.push(`  floor     ${floorPhrase(p.floor)}; ${EARLIER_DESIGN}`);
   out.push(`  recorded  ${p.recordedAtMs !== null ? `${formatUtc(Math.floor(p.recordedAtMs / 1000))} (the AWS Nitro attestation's time)` : "no validated attestation time"}`);
-  out.push(`  ceiling   ${p.ceiling !== null ? `existed by ${blockName(p.ceiling.blockNumber, "base")} (header time ${formatUtc(p.ceiling.time)})` : "not in this folder"}`);
+  const ceiling = ceilingPhrase(p);
+  if (ceiling !== null) out.push(`  ceiling   ${ceiling}`);
   return out;
 }
 
@@ -36,8 +43,7 @@ export function renderText(v: ExamVerdict): string {
   if (v.claim.sentence) out.push(v.claim.sentence);
   if (v.claim.began) out.push(v.claim.began);
   const [first, second] = labels(v);
-  // In the two-BitGraph form only B is queued for Base, so A has no ceiling row unless a file was put there.
-  if (v.paper) out.push(...bitgraphLines(first, v.paper, v.form).filter((l) => !(v.form === "two-bitgraph" && v.paper!.ceiling === null && l.startsWith("  ceiling"))));
+  if (v.paper) out.push(...bitgraphLines(first, v.paper, v.form));
   if (v.answers) out.push(...bitgraphLines(second, v.answers, v.form));
   if (v.model) out.push(`Model: ${v.model.provider} ${v.model.id}${v.model.reportedVersion && v.model.reportedVersion !== v.model.id ? ` (reported ${v.model.reportedVersion})` : ""}`);
   out.push("");

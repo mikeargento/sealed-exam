@@ -1,5 +1,7 @@
 The sealed exam
 
+Earlier design. answers/base-ceiling/ in this folder is a Base ceiling, from a design BitGraph no longer uses. It is not part of the claim: the verifier reports it as present and not checked, and the verdict does not depend on it (exam verify --check-ceiling checks it offline from the file). No blockchain is needed to check this folder. Everything below is as recorded.
+
 These exact questions could not have existed before BitGraph #14 was bound.
 
 A, the request (its nonce made the paper): BitGraph #14, https://bitgraph.ing/proof/iehfooh2p78A4BzdVdHWCCaCUYw0mwavOWVkLgv5L1c

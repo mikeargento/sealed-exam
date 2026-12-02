@@ -122,7 +122,7 @@ export async function askAndSeal(o: AskOptions): Promise<AskResult> {
 
   o.onEvent?.({ kind: "sealing", total });
   // The sheet names its model's raw digests and A's proof hash: unique bytes, so a lost answer is read back by digest.
-  const B = await bind(o.transport ?? {}, sheetBytes, { readBack: true, ceiling: true });
+  const B = await bind(o.transport ?? {}, sheetBytes, { readBack: true });
   await writeJson(paths.answers.proof(o.root), B.proof);
   o.onEvent?.({ kind: "sealed", proof: B.proof, bound: B });
   return { sheet, sheetBytes, proof: B.proof, paper };

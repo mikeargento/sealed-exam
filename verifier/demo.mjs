@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * One table: every folder under demo/ and every two-BitGraph fixture, verified offline
- * from its files, with the network nailed shut. Every value printed was
- * recomputed by this run; nothing is read from a verdict file.
+ * from its files, with the network nailed shut and no chain read. Every value
+ * printed was recomputed by this run; nothing is read from a verdict file.
  *
  *   node verifier/demo.mjs
  */
@@ -41,17 +41,10 @@ const home = (name) => {
 };
 
 const { verifyExam } = await import(pathToFileURL(join(home("exam-verify"), "dist", "index.js")).href);
-const { formatUtc } = await import(pathToFileURL(join(home("exam-core"), "dist", "index.js")).href);
 
 const DEMO = join(HERE, "..", "demo");
 const FIXTURES = join(home("exam-cli"), "fixtures");
 
-/* A block and the time in its checked header: "52275957 02:47:41Z". The
-   chain and the day are said once, below the table and in the section
-   label, so the columns stay narrow enough to read. An Ethereum floor (a
-   folder from before 2026-10-07) is marked "eth". */
-const hms = (t) => formatUtc(t).replace(/^.* (\d\d:\d\d:\d\dZ)$/, "$1");
-const block = (b) => (b === null ? "-" : `${b.chain === "ethereum" ? "eth " : ""}${b.blockNumber} ${b.time === null ? (b.timeWithheld ? "(withheld)" : "(no header)") : hms(b.time)}`);
 const pad = (s, n) => String(s).padEnd(n);
 
 async function rows(dir, label) {
@@ -61,11 +54,10 @@ async function rows(dir, label) {
     const v = await verifyExam(join(dir, name));
     let expected = "";
     try { expected = /Expected:\s*([A-Z-]+(?:\s*\(\w+\))?)/.exec(await readFile(join(dir, name, "FIXTURE.txt"), "utf8"))?.[1] ?? ""; } catch { expected = ""; }
-    const ceiling = (c) => (c ? block({ chain: "base", blockNumber: c.blockNumber, time: c.time }) : "-");
     out.push({
       label, name: name.replace(/\.exam$/, ""), verdict: v.verdict + (v.disagreed ? ` (${v.disagreed})` : ""), expected, score: v.score ? `${v.score.correct}/${v.score.k}` : "-",
-      paper: v.paper ? `#${v.paper.counter}` : "-", pfloor: block(v.paper?.floor ?? null), pceil: ceiling(v.paper?.ceiling ?? null),
-      answers: v.answers ? `#${v.answers.counter}` : "-", afloor: block(v.answers?.floor ?? null), aceil: ceiling(v.answers?.ceiling ?? null),
+      a: v.paper ? `#${v.paper.counter}` : "-", b: v.answers ? `#${v.answers.counter}` : "-",
+      ceiling: v.answers?.ceilingCarried === true || v.paper?.ceilingCarried === true,
       reason: v.reason ?? "",
     });
   }
@@ -73,13 +65,11 @@ async function rows(dir, label) {
 }
 
 const all = [...(await rows(DEMO, "demo")), ...(await rows(FIXTURES, "fixture"))];
-/* Two BitGraphs per folder, A (the bank; its nonce made the paper) and B (the answers). A two-BitGraph folder
-   has no floor block, so the table shows each BitGraph's bound counts and its Base ceiling. */
-for (const r of all) { r.a = r.paper; r.b = r.answers; }
-/* Columns wide enough for the longest value they hold, so nothing runs into the next column. */
-const COLS = [["name", "folder"], ["verdict", "verdict"], ["score", "score"], ["a", "A"], ["b", "B"], ["aceil", "B's ceiling"]];
+/* Two BitGraphs per folder, A (the request naming the bank; its nonce made the paper) and B (the answers),
+   each shown by its count. Columns wide enough for the longest value they hold. */
+const COLS = [["name", "folder"], ["verdict", "verdict"], ["score", "score"], ["a", "A"], ["b", "B"]];
 const W = Object.fromEntries(COLS.map(([k, h]) => [k, Math.max(h.length, ...all.map((r) => String(r[k]).length)) + 2]));
-const line = (r) => `  ${COLS.map(([k]) => pad(r[k], W[k])).join("")}`;
+const line = (r) => `  ${COLS.map(([k]) => pad(r[k], W[k])).join("")}`.trimEnd();
 console.log("");
 console.log(line(Object.fromEntries(COLS)));
 console.log(`  ${"-".repeat(Object.values(W).reduce((a, b) => a + b, 0))}`);
@@ -91,9 +81,10 @@ for (const r of all) {
   if (r.reason) console.log(`    ${r.reason}`);
 }
 console.log("");
-console.log("  Every value above was recomputed from the files, with fetch and sockets disabled in this process.");
+console.log("  Every value above was recomputed from the files, with fetch and sockets disabled in this process. No blockchain was read.");
 console.log("  A: the BitGraph that bound the sitting's request (naming the bank); its nonce made the paper. B: the one that bound the answers.");
-console.log("  B's ceiling: the answers existed by this Base block (the time in its header). All times UTC.");
-console.log("  The fused sittings and fixtures of September and October 2026 are in archive/; exam verify reads them as before.");
-console.log("  -: not in the folder, or in the folder and failing its check; exam verify on the folder lists which.");
+const carried = all.filter((r) => r.ceiling).length;
+if (carried > 0) console.log(`  ${carried} of these folders carry answers/base-ceiling/ (a Base ceiling, an earlier design): in the folder, not checked; no verdict above depends on it.`);
+console.log("  The fused sittings and fixtures of September and October 2026 (an earlier design, on chain floors) are in archive/; npm run test:archive checks them.");
+console.log("  -: not in the folder; exam verify on the folder lists which.");
 console.log("");
